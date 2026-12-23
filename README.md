@@ -1,37 +1,32 @@
-JauSou (找數) - Travel Bill Splitter App
+# 找數 JauSou
 
-​A lightweight, mobile-first web application designed for group travelers to manage expenses, handle multiple currencies, and simplify debt settlement.
+A mobile-first web app for recording everyday expenses and splitting bills with friends, at home or on a trip. No login: everything is stored in your own browser.
 
-​🌟 Key Features
+## Features
 
-​Live Exchange Rates: Supports HKD, JPY, KRW, and TWD with real-time rates (powered by API).
-​
+- **Personal expenses:** record an amount, category, note and date. See today's spending, this month's total, and what is left of your monthly budget.
+- **Four ways to split a bill:** equally, by shares (half shares for children), by fixed amounts with the rest split evenly, or item by item.
+- **Only your share counts:** when you split a bill, only your own part is added to your spending.
+- **Settlement:** works out the fewest transfers needed to clear all debts. Mark each one as repaid, or undo it.
+- **Fixed expenses:** monthly bills are added to each month automatically.
+- **Separate books:** keep daily life, home and each trip apart, each with its own members and budget.
+- **Four currencies:** HKD, JPY, KRW and TWD, with daily exchange rates or your own rate.
+- **Built-in calculator:** type sums such as `12+3×4` straight into the amount.
 
-Dual Splitting Modes:
+Drag the round button at the bottom upwards, or tap it, to open the wheel and switch between functions.
 
-​Equal Split: Quickly divide a bill among all participants.
+## Setup
 
-​Accumulative Mode: Itemized entry for cases where everyone spends different amounts (e.g., ordering different dishes).
+1. Put `index.html` and the icon image in a GitHub repository.
+2. Turn on GitHub Pages under Settings > Pages.
+3. Open the page on your phone and choose "Add to Home Screen".
 
-​Transparent History: Displays the payer, list of participants, and the specific amount split for every transaction.
+## Good to know
 
-​Smart Settlement: Automatically calculates the most efficient way to settle debts with the fewest transfers.
+- Records live only in one browser on one device. Clearing the browser's site data deletes them, and they do not sync between people.
+- Records from the earlier version are moved into a book called 舊有紀錄 the first time you open this one. The original data is left untouched.
+- The first load needs an internet connection. If exchange rates cannot be fetched, the last known or built-in rates are used.
 
-​Offline-Ready Storage: Data is saved locally in your browser (LocalStorage). No login required, and works even if you lose internet access.
-​
-🚀 Quick Start
+## Built with
 
-​Upload index.html to your GitHub Repository.
-​Go to Settings > Pages and enable GitHub Pages.
-​Open the URL on your mobile browser and select "Add to Home Screen" to use it like a native app.
-​
-🛠️ Tech Stack
-
-​Frontend: Vue.js 3 (CDN)
-​Styling: Tailwind CSS
-​API: ExchangeRate-API (Real-time conversion)
-​Storage: Browser LocalStorage
-​
-💡 Why JauSou?
-
-​Splitting bills during a trip is a headache—dealing with varying exchange rates and remembering who paid for what. This app is built for speed, allowing you to record expenses in seconds so you can get back to enjoying your journey!
+Vue 3 (from cdnjs), plain CSS, browser localStorage, and exchange rates from [fawazahmed0/currency-api](https://github.com/fawazahmed0/exchange-api).
