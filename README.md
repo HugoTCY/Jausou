@@ -11,6 +11,8 @@ A mobile-first web app for recording everyday expenses and splitting bills with 
 - **Fixed expenses:** monthly bills are added to each month automatically.
 - **Separate books:** keep daily life, home and each trip apart, each with its own members and budget.
 - **Four currencies:** HKD, JPY, KRW and TWD, with daily exchange rates or your own rate.
+- **Edit records:** change any past record. The original split and exchange rate are kept unless you change them.
+- **Backup:** export every book to one file, then add it to or restore it on another device.
 - **Built-in calculator:** type sums such as `12+3×4` straight into the amount.
 
 Drag the round button at the bottom upwards, or tap it, to open the wheel and switch between functions.
@@ -23,7 +25,7 @@ Drag the round button at the bottom upwards, or tap it, to open the wheel and sw
 
 ## Good to know
 
-- Records live only in one browser on one device. Clearing the browser's site data deletes them, and they do not sync between people.
+- Records live only in one browser on one device. Clearing the browser's site data deletes them, and they do not sync between people, so export a backup from the 帳簿 screen now and then.
 - Records from the earlier version are moved into a book called 舊有紀錄 the first time you open this one. The original data is left untouched.
 - The first load needs an internet connection. If exchange rates cannot be fetched, the last known or built-in rates are used.
 
