@@ -1142,7 +1142,8 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const nameUsed = (l, n) => l.records.some(r => r.payer === n || num(r.splits[n])) || l.pays.some(p => p.from === n || p.to === n);
 // 更改帳簿內一位成員的名字，包括所有紀錄
 function renameIn(l, a, b) {
-  const key = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k === a ? b : k, v]));
+  // 新名字原有的空白項目會由改名的一方取代
+  const key = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => k !== b || !(a in o)).map(([k, v]) => [k === a ? b : k, v]));
   const bill = r => { if (r.payer === a) r.payer = b; r.splits = key(r.splits); if (r.form) { ['off', 'qty', 'fix'].forEach(k => { r.form[k] = key(r.form[k]); }); r.form.items.forEach(x => { x.off = key(x.off); }); } };
   l.members = l.members.map(n => n === a ? b : n); if (l.me === a) l.me = b;
   l.records.forEach(bill); l.tpls.forEach(t => bill(t.rec));
@@ -1151,10 +1152,11 @@ function renameIn(l, a, b) {
 // 把帳簿內的自己改用新名字。另有同名成員時：原本的名字沒有紀錄便直接合併，否則不改動並傳回 false。
 function claimName(l, n, test) {
   if (!l.me || l.me === n) return true;
-  const twin = l.members.find(m => m !== l.me && sameName(m, n));
+  // 已移除的成員仍可能有舊紀錄，所以也要一併核對
+  const all = [...l.members, ...l.records.flatMap(r => [r.payer, ...Object.keys(r.splits).filter(m => num(r.splits[m]))]), ...l.pays.flatMap(p => [p.from, p.to])], twin = all.find(m => m && m !== l.me && sameName(m, n));
   if (twin && nameUsed(l, l.me)) return false;
   if (test) return true;
-  if (twin) { l.members = l.members.filter(m => m !== l.me); l.me = twin; } else renameIn(l, l.me, n);
+  if (twin) { l.members = [...new Set(l.members.map(m => m === l.me ? twin : m))]; l.me = twin; } else renameIn(l, l.me, n);
   return true;
 }
 const blank = (led, db) => ({ w: db.lastW, early: null, paid: '', inCat: INCOMES[0], editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: led.cats[0], payer: led.me || led.members[0] || '', how: 0, rest: false, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
@@ -1179,7 +1181,7 @@ else Vue.createApp({
   },
   mounted() {
     this.fit(); addEventListener('resize', this.fit);
-    addEventListener('keydown', e => { if (e.key === 'Escape') { if (this.sheet) this.sheet = null; else if (this.wheel) this.closeWheel(); } });
+    addEventListener('keydown', e => { if (e.key === 'Escape') { if (this.sheet) this.closeSheet(); else if (this.wheel) this.closeWheel(); } });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.tick(); this.pull(); } });
     addEventListener('storage', e => { if (e.key === STORE) this.pull(); });
     addEventListener('keydown', this.typeIn); addEventListener('paste', this.pasteIn);
@@ -1188,7 +1190,8 @@ else Vue.createApp({
     setInterval(this.tick, 60000);
     this.save(); this.fetchRates();
     if (localStorage.getItem(STORE + '_bad') && !this.db.badSeen) { this.db.badSeen = true; this.say('上次的資料未能讀取，已回復較早的紀錄'); }
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    if (window.JausouApp) this.ready = true; // Android 版：所有檔案已在 app 內
+    else if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
         this.ready = true;
         // 首次開啟時字型已先行下載，交給離線快取保存
@@ -1529,9 +1532,11 @@ else Vue.createApp({
       else if (!now.over && old.over) { if (now.tab === this.under) { this.skipPop = true; history.back(); } else history.replaceState({ tab: now.tab }, ''); }
       else if (!now.over && now.tab !== old.tab) history.pushState({ tab: now.tab }, '');
     },
+    // 先讓正在輸入的欄位完成儲存，再關閉面板
+    closeSheet() { const e = document.activeElement; if (this.sheet && e && this.$refs.sheet && this.$refs.sheet.contains(e)) e.blur(); this.sheet = null; },
     onBack(e) {
       if (this.skipPop) { this.skipPop = false; return; }
-      if (this.over) { clearTimeout(this.ct); this.fromBack = true; this.sheet = null; this.wheel = false; history.replaceState({ tab: this.tab }, ''); return; }
+      if (this.over) { clearTimeout(this.ct); this.fromBack = true; this.closeSheet(); this.wheel = false; history.replaceState({ tab: this.tab }, ''); return; }
       const t = e.state && e.state.tab || 0;
       if (t !== this.tab) { this.fromBack = true; this.go(t); }
     },
@@ -1739,6 +1744,7 @@ else Vue.createApp({
     // ---- 備份 ----
     // 手機開啟分享選單，電腦直接下載；取消分享時傳回 false
     async deliver(text, name, type) {
+      if (window.JausouApp) return new Promise(done => { window.jausouSaved = done; window.JausouApp.save(name, type, text); });
       const file = new File([text], name, { type });
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
@@ -1999,7 +2005,7 @@ else Vue.createApp({
     },
     async copyText(lines) {
       const text = lines.join('\n'); let ok = false;
-      try { await navigator.clipboard.writeText(text); ok = true; }
+      try { if (window.JausouApp) window.JausouApp.copy(text); else await navigator.clipboard.writeText(text); ok = true; }
       catch (e) {
         const box = document.createElement('textarea'); box.value = text; box.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(box); box.select();
         try { ok = document.execCommand('copy'); } catch (x) { /* 下方會提示 */ } box.remove();
