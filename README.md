@@ -14,6 +14,8 @@ A mobile-first web app for recording everyday expenses and splitting bills with 
 - **Edit records:** change any past record. The original split and exchange rate are kept unless you change them.
 - **Backup:** export every book to one file, then add it to or restore it on another device.
 - **Built-in calculator:** type sums such as `12+3×4` straight into the amount.
+- **Find and reuse records:** records are grouped by day and searchable, and any of them can be entered again with one tap.
+- **Share the result:** copy who owes whom as text for a messaging app.
 
 Drag the round button at the bottom upwards, or tap it, to open the wheel and switch between functions.
 
