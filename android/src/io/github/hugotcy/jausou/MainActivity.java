@@ -8,7 +8,10 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.DocumentsContract;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -16,6 +19,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,10 +35,15 @@ public class MainActivity extends Activity {
   private WebView web;
   private ValueCallback<Uri[]> picking;
   private byte[] saving;
+  private long gone;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+    open(state);
+  }
+
+  private void open(Bundle state) {
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.navy));
     WebSettings s = web.getSettings();
@@ -73,10 +82,17 @@ public class MainActivity extends Activity {
         try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) { out.write(saving); ok = true; }
         catch (IOException | RuntimeException e) { ok = false; }
       }
+      if (uri != null && !ok) {
+        // 不留下空白或不完整的備份檔
+        try { DocumentsContract.deleteDocument(getContentResolver(), uri); } catch (IOException | RuntimeException e) { /* 該位置不支援刪除 */ }
+        Toast.makeText(this, "未能儲存檔案，請再匯出一次", Toast.LENGTH_LONG).show();
+      }
       saving = null;
       saved(ok);
     } else super.onActivityResult(code, result, data);
   }
+
+  private void noFiles() { Toast.makeText(this, "找不到「檔案」程式，未能選擇檔案", Toast.LENGTH_LONG).show(); }
 
   private void saved(boolean ok) { web.evaluateJavascript("window.jausouSaved&&jausouSaved(" + ok + ")", null); }
 
@@ -86,7 +102,7 @@ public class MainActivity extends Activity {
       runOnUiThread(() -> {
         saving = text.getBytes(StandardCharsets.UTF_8);
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name);
-        try { startActivityForResult(i, SAVE); } catch (ActivityNotFoundException e) { saving = null; saved(false); }
+        try { startActivityForResult(i, SAVE); } catch (ActivityNotFoundException e) { saving = null; saved(false); noFiles(); }
       });
     }
 
@@ -100,7 +116,7 @@ public class MainActivity extends Activity {
       if (picking != null) picking.onReceiveValue(null);
       picking = done;
       try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN); }
-      catch (ActivityNotFoundException e) { picking = null; done.onReceiveValue(null); }
+      catch (ActivityNotFoundException e) { picking = null; done.onReceiveValue(null); noFiles(); }
       return true;
     }
   }
@@ -118,6 +134,19 @@ public class MainActivity extends Activity {
         } catch (IOException e) { /* 沒有這個檔案 */ }
       }
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+    }
+
+    /** 系統可能因記憶體不足而結束繪圖程序。資料已儲存，重新載入即可；短時間內再次發生便關閉 app */
+    @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+      long now = SystemClock.elapsedRealtime();
+      boolean again = gone > 0 && now - gone < 10000;
+      gone = now;
+      picking = null;
+      setContentView(new android.view.View(MainActivity.this));
+      v.destroy();
+      open(null);
+      if (again) finish();
+      return true;
     }
 
     /** 其他網址交由瀏覽器開啟，不會在 app 內載入 */
