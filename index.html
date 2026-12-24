@@ -99,11 +99,10 @@ h2 + .card { border-top:1px solid var(--line); }
 .note .line:last-child, .sheet .line:last-child { border-bottom:0; }
 .big { font-size:58px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; }
 .perbook { display:block; width:100%; min-height:44px; padding:8px 0; text-align:left; } .perbook .bar { display:block; }
-/* 趨勢頁的各帳簿小圖：月份和上方的大圖對齊，全部使用相同比例 */
-.mini { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); height:52px; margin-top:6px; border-bottom:1px solid var(--ctl); }
-.mini > span { display:flex; align-items:flex-end; justify-content:center; border-radius:6px 6px 0 0; } .mini > .now { background:var(--fill); }
-.mini i { width:16px; border-radius:3px 3px 0 0; }
-.dot { display:inline-block; vertical-align:-4px; margin-right:6px; }
+/* 趨勢圖：全部帳簿時，每條棒按帳簿分段 */
+.cols .plot .stack { display:flex; flex-direction:column-reverse; gap:2px; width:22px; border-radius:4px 4px 0 0; overflow:hidden; } .cols .plot .stack i { width:100%; min-height:2px; border-radius:0; }
+.perbook2 { width:100%; min-height:44px; text-align:left; } .perbook2.sub { padding-left:24px; font-size:15px; color:var(--mute); }
+.swatch { flex:none; width:14px; height:14px; border-radius:3px; }
 .bar { height:8px; border-radius:4px; background:var(--copper); margin-top:5px; }
 .track { height:8px; border-radius:4px; background:var(--fill); overflow:hidden; margin:10px 0 8px; }
 .track i { display:block; height:100%; background:var(--copper); }
@@ -373,13 +372,14 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-else-if="view === 2">
         <div class="card" style="padding:12px 0"><b>最近六{{ db.startDay === 1 ? '個月' : '期' }}</b>
           <div role="status" style="margin-top:4px">{{ monthText(picked.p) }}<br>支出 <b class="num">{{ hkd(picked.out) }}</b><template v-if="db.money && whole">　收入 <b class="num">{{ hkd(picked.in) }}</b></template></div>
-          <div class="cols"><button v-for="x in trend.list" :key="x.p" :aria-pressed="picked.p === x.p" :aria-label="monthText(x.p) + '，支出 ' + hkd(x.out) + (db.money && whole ? '，收入 ' + hkd(x.in) : '')" @click="pickP = x.p"><span class="plot"><i class="o" :style="{height: Math.max(0, x.out) / trend.max * 100 + '%'}"></i><i v-if="db.money && whole" class="n" :style="{height: x.in / trend.max * 100 + '%'}"></i></span>{{ Number(x.p.slice(5)) }}月</button></div>
-          <div v-if="db.money && whole" class="key" style="margin-top:8px"><span><i class="sq"></i>支出</span><span><i class="sq n"></i>收入</span></div>
+          <div class="cols"><button v-for="(x, i) in trend.list" :key="x.p" :aria-pressed="picked.p === x.p" :aria-label="monthText(x.p) + '，支出 ' + hkd(x.out) + (db.money && whole ? '，收入 ' + hkd(x.in) : '')" @click="pickP = x.p"><span class="plot"><span v-if="all" class="stack" :style="{height: bookTrend.sums[i] / bookTrend.max * 100 + '%'}"><template v-for="b in bookTrend.parts" :key="b.id"><i v-if="b.list[i].v > 0" :style="{flex: b.list[i].v + ' 0 0', background: b.ink}"></i></template></span><i v-else class="o" :style="{height: Math.max(0, x.out) / trend.max * 100 + '%'}"></i><i v-if="db.money && whole" class="n" :style="{height: x.in / (all ? bookTrend.max : trend.max) * 100 + '%'}"></i></span>{{ Number(x.p.slice(5)) }}月</button></div>
+          <div v-if="db.money && whole" class="key" style="margin-top:8px"><span v-if="!all"><i class="sq"></i>支出</span><span><i class="sq n"></i>收入</span><span v-if="all">其餘顏色為各帳簿的支出</span></div>
           <p v-if="trend.n" class="mute" style="margin:8px 0 0">已完結的 {{ trend.n }} {{ db.startDay === 1 ? '個月' : '期' }}，平均支出 {{ hkd(Math.round(trend.avg)) }}</p></div>
-        <template v-if="all && bookTrend.length"><h2>按帳簿</h2>
-        <div class="card" style="padding:6px 0"><component :is="b.l ? 'button' : 'div'" v-for="b in bookTrend" :key="b.id" class="perbook" :aria-label="b.name + '，' + b.list.map(x => monthText(x.p) + hkd(x.v)).join('，')" @click="b.l && seeBook(b.l)"><span class="row"><span class="break" style="font-size:17px"><svg v-if="b.l" class="ic dot" style="display:inline-block" :style="{color: inkOf(b.l)}" width="20" height="20" viewBox="0 0 24 24"><path :d="markOf(b.l)"></path></svg>{{ b.name }}</span><span class="num" style="flex:none">{{ hkd(b.list.find(x => x.p === picked.p).v) }}</span></span>
-            <span class="mini" aria-hidden="true"><span v-for="x in b.list" :key="x.p" :class="{now: x.p === picked.p}"><i :style="{height: x.h + '%', background: inkOf(b.l)}"></i></span></span></component>
-          <p class="mute" style="margin:6px 0 0">金額為{{ monthText(picked.p) }}的支出，點選上方的月份可更改。各帳簿使用相同比例，點選可查看該帳簿的趨勢。</p></div>
+        <template v-if="all && bookTrend.rows.length"><h2>{{ monthText(picked.p) }}各帳簿支出</h2>
+        <div class="card"><template v-for="(b, i) in bookTrend.rows" :key="b.id">
+            <div v-if="i === bookTrend.own && bookTrend.rows.length > bookTrend.own + 1" class="row line" style="min-height:44px"><span class="row" style="gap:10px"><i class="swatch" :style="{background: b.ink}"></i>其他帳簿</span><span class="num">{{ hkd(bookTrend.rows.slice(bookTrend.own).reduce((t, x) => t + vOf(x), 0)) }}</span></div>
+            <component :is="b.l ? 'button' : 'div'" class="row line perbook2" :class="{sub: i >= bookTrend.own && bookTrend.rows.length > bookTrend.own + 1}" @click="b.l && seeBook(b.l)"><span class="row" style="gap:10px;min-width:0"><i v-if="i < bookTrend.own || bookTrend.rows.length === bookTrend.own + 1" class="swatch" :style="{background: b.ink}"></i><span class="break">{{ b.name }}</span></span><span class="num" style="flex:none">{{ hkd(vOf(b)) }}</span></component></template>
+          <p class="mute" style="margin:8px 0 0">點選月份可更改上列金額，點選帳簿可查看它的趨勢。{{ bookTrend.rows.length > bookTrend.own && bookTrend.own === 3 ? '圖中只分開顯示六' + (db.startDay === 1 ? '個月' : '期') + '內支出最多的三本。' : '' }}</p></div>
         <h2>每{{ db.startDay === 1 ? '月' : '期' }}合計</h2></template>
         <div class="card"><div v-for="x in [...trend.list].reverse()" :key="x.p" class="line"><div class="row"><b>{{ monthText(x.p) }}</b><span>支出 <span class="num">{{ hkd(x.out) }}</span></span></div><div v-if="db.money && whole" class="row mute"><span>收入 {{ hkd(x.in) }}</span><span>淨結餘 {{ hkd(x.in - x.out) }}</span></div></div></div>
       </template>
@@ -1353,13 +1353,19 @@ else Vue.createApp({
       const max = Math.max(1, ...list.map(x => Math.max(x.out, x.in))), first = list.findIndex(x => x.out || x.in), done = first < 0 ? [] : list.slice(first, 5);
       return { list, max, avg: done.length ? done.reduce((t, x) => t + x.out, 0) / done.length : 0, n: done.length };
     },
-    // 全部帳簿：各帳簿最近六期的支出，沒有支出的帳簿不列出
+    // 全部帳簿：最近六期支出最多的三本各佔一段，其餘合成一段；沒有支出的帳簿不列出
     bookTrend() {
-      const ps = this.trend.list.map(x => x.p), row = (id, l, name, f) => ({ id, l, name, list: ps.map(p => ({ p, v: f(p) })) });
-      const rows = [...this.db.ledgers.map(l => row(l.id, l, l.name, p => this.monthSum(p, l))), row('', null, '未歸入帳簿', p => Object.values(this.sumsBy[''][p] || {}).reduce((a, b) => a + b, 0))].filter(b => b.list.some(x => Math.abs(x.v) > 0.004));
-      const max = Math.max(1, ...rows.flatMap(b => b.list.map(x => x.v))), sum = b => b.list.reduce((t, x) => t + x.v, 0);
-      rows.forEach(b => b.list.forEach(x => { x.h = x.v > 0 ? Math.max(4, x.v / max * 92) : 0; }));
-      return rows.sort((a, b) => sum(b) - sum(a));
+      const ps = this.trend.list.map(x => x.p), row = (id, l, name, f) => ({ id, l, name, list: ps.map(p => ({ p, v: f(p) })) }), sum = b => b.list.reduce((t, x) => t + x.v, 0);
+      const rows = this.db.ledgers.map(l => row(l.id, l, l.name, p => this.monthSum(p, l))).filter(b => b.list.some(x => Math.abs(x.v) > 0.004)).sort((a, b) => sum(b) - sum(a));
+      const lone = row('', null, '未歸入帳簿', p => Object.values(this.sumsBy[''][p] || {}).reduce((a, b) => a + b, 0)), real = rows.slice(0, 3), rest = rows.slice(3);
+      if (lone.list.some(x => Math.abs(x.v) > 0.004)) rest.push(lone);
+      // 封面顏色相同時，以不同方向的斜紋區分
+      const used = {}, turns = ['', '45deg', '-45deg'];
+      real.forEach(b => { const c = this.dyeOf(b.l), n = used[c] = (used[c] || 0) + 1; b.ink = n > 1 ? 'repeating-linear-gradient(' + turns[n - 1] + ',rgba(255,255,255,.55) 0 2px,transparent 2px 6px) ' + c : c; });
+      rest.forEach(b => { b.ink = '#8c8372'; });
+      const other = { id: 'rest', ink: '#8c8372', list: ps.map((p, i) => ({ p, v: rest.reduce((t, b) => t + b.list[i].v, 0) })) };
+      const parts = [...real, ...(rest.length ? [other] : [])], sums = ps.map((p, i) => parts.reduce((t, b) => t + Math.max(0, b.list[i].v), 0));
+      return { rows: [...real, ...rest], own: real.length, parts, sums, max: Math.max(this.trend.max, ...sums) };
     },
     picked() { return this.trend.list.find(x => x.p === this.pickP) || this.trend.list[5]; },
     // 與上期比較：進行中的一期只比較相同日數，已完結的比較整期
@@ -2156,6 +2162,7 @@ else Vue.createApp({
 
     // ---- 帳簿與成員 ----
     dyeOf(l) { return DYES[pick6(l.dye) ?? this.db.ledgers.indexOf(l) % 6][1]; },
+    vOf(b) { return b.list.find(x => x.p === this.picked.p).v; },
     inkOf(l) { return l ? this.dyeOf(l) : '#8c8372'; },
     markOf: l => MARKS[pick6(l.mark) || 0][1],
     openBook(l) { this.sheet = { kind: 'book', l }; },
