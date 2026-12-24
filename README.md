@@ -14,6 +14,9 @@ A mobile-first web app for recording everyday expenses and splitting bills with 
 - **Four currencies:** HKD, JPY, KRW and TWD, with daily exchange rates or your own rate.
 - **Edit records:** change any past record. The original split and exchange rate are kept unless you change them.
 - **Backup:** export every book to one file, then add it to or restore it on another device.
+- **Income and wallets (optional):** record income and see what is left each month. Track cash, bank, Octopus and foreign currency balances, move money between them with fees and real exchange amounts, and correct a balance when it does not match.
+- **Loans and refunds:** track money lent and borrowed without counting it as income or spending, and link refunds to the original expense.
+- **One book or all:** switch the home and statistics screens between the current book and every book.
 - **Works offline:** after the first visit, the app opens and records without a connection.
 - **Built-in calculator:** type sums such as `12+3×4` straight into the amount.
 - **Find and reuse records:** records are grouped by day and searchable, and any of them can be entered again with one tap.
