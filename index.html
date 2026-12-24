@@ -7,8 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>找數</title>
-<link rel="icon" href="Screenshot_20260402_064835_Google.png">
-<link rel="apple-touch-icon" href="Screenshot_20260402_064835_Google.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Noto+Sans+HK:wght@400;700;900&display=swap">
 <style>
 :root { --navy:#15436b; --deep:#0a2c4a; --ink:#0f2d49; --card:#f3f8fc; --sky:#8cc6ea; --pale:#b9d9ee; --pink:#b01e5b; --mute:#48627a; --edge:#5d8db5; --dash:#b9cfe0; --on-navy:#d5e7f5; }
@@ -27,6 +28,9 @@ h2 { margin:18px 0 10px; font-size:17px; font-weight:400; color:#fff; }
 header .seg { flex:1; margin:0; }
 .main-add { display:block; width:100%; min-height:58px; margin-bottom:14px; border-radius:16px; background:var(--pink); color:#fff; font-size:20px; font-weight:900; }
 .day { display:flex; justify-content:space-between; gap:12px; margin:14px 2px 6px; color:var(--on-navy); font-size:15px; }
+.quick { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.quick button { min-height:44px; max-width:100%; padding:0 14px; border:2px solid var(--edge); border-radius:22px; color:#fff; overflow-wrap:anywhere; }
+.catrow { display:grid; grid-template-columns:minmax(0,1fr) 112px 44px; gap:8px; margin-bottom:8px; }
 .when { display:grid; grid-template-columns:64px 64px minmax(0,1fr); gap:8px; margin-top:8px; }
 .when button { height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
 .when button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
@@ -45,6 +49,8 @@ header b { font-size:32px; line-height:44px; font-weight:900; flex:none; }
 .pill { min-height:44px; padding:0 14px; border:2px solid var(--edge); border-radius:22px; font-weight:700; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webkit-overflow-scrolling:touch; }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--on-navy); }
+.head h1 { flex:none; }
+.head .row .pill { flex:none; width:44px; padding:0; }
 .card { background:var(--card); border-radius:14px; padding:4px 16px; }
 .card + .card { margin-top:14px; }
 .line { padding:10px 0; border-bottom:2px dashed var(--dash); }
@@ -60,8 +66,8 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:2px solid var(--edge); border-radius:12px; overflow:hidden; margin-bottom:10px; }
 .seg button { height:44px; font-weight:700; color:var(--on-navy); }
 .seg button[aria-pressed=true] { background:var(--sky); color:var(--ink); }
-.cats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin:8px 0; }
-.cats button { height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
+.cats { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.cats button { flex:1 1 40px; min-width:max-content; padding:0 3px; height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
 .cats button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
 .amount { margin-top:4px; position:sticky; top:0; z-index:5; box-shadow:0 0 0 5px var(--navy); display:flex; align-items:center; gap:10px; min-height:70px; background:var(--card); border:3px solid transparent; border-radius:16px; padding:6px 12px; }
 .amount.on, .who.on, .item.on { border-color:var(--pink); }
@@ -114,7 +120,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 .sheet label, .sheet .lab { display:block; margin:16px 0 6px; font-weight:700; }
 .toast { position:absolute; z-index:40; left:20px; right:20px; bottom:calc(98px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:4px 16px; border-radius:14px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.35); font-weight:700; }
 .toast.low { bottom:calc(14px + env(safe-area-inset-bottom)); }
-.toast button { min-height:44px; padding:0 8px; color:var(--pink); font-weight:700; }
+.toast button { flex:none; min-height:44px; padding:0 8px; color:var(--pink); font-weight:700; }
 @media (prefers-reduced-motion:reduce) { .wheel .slot { transition:none; } }
 </style>
 </head>
@@ -146,16 +152,20 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="hero">
         <div><div class="mute">今日支出</div><div class="big num">{{ hkd(todaySpent) }}</div></div>
         <div class="budget">
-          <div class="row"><b>本月 {{ hkd(monthSum(thisMonth)) }}</b><b v-if="led.budget">預算 {{ hkd(led.budget) }}</b><button v-else class="soft" style="border-color:var(--ink)" @click="openBook(led)">設定預算</button></div>
-          <template v-if="led.budget"><div class="track"><i :style="{width: Math.min(100, monthSum(thisMonth) / led.budget * 100) + '%'}"></i></div>
-          <div class="row"><span>{{ leftText }}</span><span>{{ perDayText }}</span></div></template>
+          <div class="row"><b>{{ W }} {{ hkd(monthSum(thisMonth)) }}</b><b v-if="budgetAt(led, thisMonth).total">預算 {{ hkd(avail) }}</b><button v-else class="soft" style="border-color:var(--ink)" @click="openBook(led)">設定預算</button></div>
+          <template v-if="budgetAt(led, thisMonth).total"><div class="track"><i :style="{width: (avail > 0 ? Math.min(100, monthSum(thisMonth) / avail * 100) : 100) + '%'}"></i></div>
+          <div class="row"><span>{{ leftText }}</span><span>{{ perDayText }}</span></div>
+          <div v-if="fixedSum(thisMonth)" style="font-size:14px;margin-top:4px">已扣除{{ W }}所有固定支出 {{ hkd(fixedSum(thisMonth)) }}</div></template>
         </div>
       </div>
       <button class="main-add" @click="go(1)">＋ 記帳</button>
-      <div v-if="needBackup" class="card" style="padding:14px 16px;margin-bottom:14px">
-        <b>{{ db.backupAt ? '已超過 30 日沒有備份' : '尚未備份紀錄' }}</b>
-        <p class="mute" style="margin:2px 0 10px">紀錄只儲存在此裝置，清除瀏覽器資料便會失去。</p>
-        <div class="row" style="justify-content:flex-start"><button class="cta" @click="exportAll">匯出備份</button><button class="soft" @click="db.snooze = now + 7 * 864e5">七日後再提示</button></div>
+      <div v-if="led.tpls.length" class="quick" role="group" aria-label="快捷記帳"><button v-for="t in led.tpls" :key="t.id" @click="useTpl(t)">{{ t.name }} <span class="num">{{ money(t.rec.total, t.rec.cur) }}</span></button><button style="border-style:dashed" @click="sheet = {kind:'tpls'}">管理快捷</button></div>
+      <div v-if="dues.length || owed.get || owed.give || alerts.length || needBackup" class="card" style="margin-bottom:14px;padding-top:10px">
+        <b>待處理</b>
+        <div v-if="dues.length" class="row line"><span>{{ dues.length }} 筆固定支出待確認</span><button class="soft" @click="sheet = {kind:'due'}">確認</button></div>
+        <div v-if="owed.get || owed.give" class="row line"><span><template v-if="owed.get">待收 <b class="num">{{ money(owed.get, sCur) }}</b></template><template v-if="owed.get && owed.give">，</template><template v-if="owed.give">待付 <b class="num">{{ money(owed.give, sCur) }}</b></template></span><button class="soft" @click="go(2)">前往結算</button></div>
+        <div v-for="x in alerts" :key="x.name" class="row line"><span class="break">{{ x.name }}預算已用 {{ x.pct }}%</span><span :class="{warn: x.left < 0}">{{ gapText(x.left) }}</span></div>
+        <div v-if="needBackup" class="line"><span>{{ db.backupAt ? '已超過 30 日沒有備份' : '尚未備份紀錄' }}</span><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="soft" @click="exportAll">匯出備份</button><button class="soft" @click="db.snooze = now + 7 * 864e5">七日後再提示</button></div></div>
       </div>
       <div class="head" style="margin:0"><h2 style="margin:0">紀錄</h2>
         <select v-if="payers.length > 1" class="field" style="width:auto;max-width:180px" v-model="filter" aria-label="按付款人篩選"><option value="">全部付款人</option><option v-for="p in payers" :key="p">{{ p }}</option></select></div>
@@ -184,7 +194,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </div>
       <input class="field" style="margin-top:10px" v-model.trim="f.note" maxlength="40" placeholder="備註（可不填）" aria-label="備註" enterkeyhint="done" @keydown.enter="$event.isComposing || $event.target.blur()">
       <div class="when"><button :aria-pressed="f.date === dateKey(now)" @click="f.date = dateKey(now)">今日</button><button :aria-pressed="f.date === yesterday" @click="f.date = yesterday">昨日</button><input class="field" type="date" v-model="f.date" :max="dateKey(now)" aria-label="日期"></div>
-      <div class="cats"><button v-for="c in CATS" :key="c" :aria-pressed="f.cat === c" @click="f.cat = c">{{ c }}</button></div>
+      <div class="cats"><button v-for="c in entryCats" :key="c" :aria-pressed="f.cat === c" @click="f.cat = c">{{ c }}</button></div>
 
       <template v-if="f.type === 'split'">
         <div class="seg" style="font-size:15px"><button v-for="(h, i) in HOWS" :key="h" :aria-pressed="f.how === i" @click="setHow(i)">{{ h }}</button></div>
@@ -218,13 +228,13 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="card">
         <div v-for="t in transfers" :key="t.from + '>' + t.to" class="row line">
           <span class="grow break" style="font-size:17px">{{ t.from }} <span class="mute">還給</span> {{ t.to }}</span><span class="num" style="font-size:18px">{{ money(t.amt, sCur) }}</span>
-          <button class="stamp" style="border-width:2px;border-style:solid;border-radius:22px" @click="pay(t)">標記已還</button>
+          <button class="stamp" style="border-width:2px;border-style:solid;border-radius:22px" @click="openPay(t, null)">記錄還款</button>
         </div>
         <p v-if="!transfers.length">此帳簿沒有未清款項。</p>
       </div>
       <button v-if="transfers.length" class="pill" style="width:100%;margin-top:12px" @click="copySettle">複製結算文字</button>
       <template v-if="led.pays.length"><h2>已還款</h2><div class="card">
-        <div v-for="p in led.pays" :key="p.id" class="row line"><span class="grow break">{{ p.from }} 還給 {{ p.to }}<br><span class="mute">{{ dayText(p.at) }}</span></span><span class="num">{{ money(p.amt, sCur) }}</span><button class="soft" @click="unpay(p)">復原</button></div></div>
+        <div v-for="p in led.pays" :key="p.id" class="row line"><span class="grow break">{{ p.from }} 還給 {{ p.to }}<br><span class="mute">{{ dayText(p.at) }}{{ p.how ? '　' + p.how : '' }}</span></span><span class="num">{{ money(p.amt, sCur) }}</span><button class="soft" @click="openPay(p, p)">修改</button></div></div>
         <p style="color:var(--on-navy);font-size:15px">已有還款紀錄，結算貨幣和匯率會維持不變。</p></template>
       <template v-if="people.length"><h2>成員帳目</h2><div class="card">
         <div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ p.name }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span class="num" :class="{warn: p.net < -EPS[sCur]}">{{ p.net > EPS[sCur] ? '應收 ' : p.net < -EPS[sCur] ? '應付 ' : '' }}{{ Math.abs(p.net) > EPS[sCur] ? money(Math.abs(p.net), sCur) : '已結清' }}</span></div>
@@ -233,17 +243,18 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
     <!-- 統計 -->
     <template v-else-if="tab === 3">
-      <div class="head"><h1>統計</h1><span class="row" style="gap:4px"><button class="pill" aria-label="上一個月" @click="month = shiftMonth(month, -1)">‹</button><span style="min-width:96px;text-align:center">{{ monthText(month) }}</span><button class="pill" aria-label="下一個月" :disabled="month >= thisMonth" @click="month = shiftMonth(month, 1)">›</button></span></div>
-      <div class="card" style="padding:14px 18px"><div class="mute">我的支出</div><div class="num" style="font-size:40px;line-height:1.2">{{ hkd(monthSum(month)) }}</div><div v-if="led.budget && month === thisMonth">{{ leftText }}，{{ perDayText }}</div></div>
-      <div class="card" style="padding:10px 18px"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / catSums[0].v * 100) + '%'}"></div></div><p v-if="!catSums.length">這個月沒有支出。</p></div>
+      <div class="head"><h1>統計</h1><span class="row" style="gap:4px"><button class="pill" :aria-label="db.startDay === 1 ? '上一個月' : '上一期'" @click="month = shiftMonth(month, -1)">‹</button><span style="min-width:96px;text-align:center">{{ monthText(month) }}</span><button class="pill" :aria-label="db.startDay === 1 ? '下一個月' : '下一期'" :disabled="month >= thisMonth" @click="month = shiftMonth(month, 1)">›</button></span></div>
+      <div class="card" style="padding:14px 18px"><div class="mute">我的支出</div><div class="num" style="font-size:40px;line-height:1.2">{{ hkd(monthSum(month)) }}</div><div v-if="budgetAt(led, month).total">預算 {{ hkd(availIn(month)) }}<template v-if="carry(month)">（包括上期{{ carry(month) > 0 ? '結餘' : '超支' }} {{ hkd(Math.abs(carry(month))) }}）</template>，{{ gapText(availIn(month) - monthSum(month)) }}</div><div v-if="budgetAt(led, month).total && month === thisMonth">{{ perDayText }}</div></div>
+      <div class="card" style="padding:10px 18px"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / (catSums[0].v || 1) * 100) + '%'}"></div><div v-if="c.cap" class="mute" :class="{warn: c.v > c.cap}" style="margin-top:3px">預算 {{ hkd(c.cap) }}，{{ gapText(c.cap - c.v) }}</div></div><p v-if="!catSums.length">{{ db.startDay === 1 ? '這個月' : '這一期' }}沒有支出。</p></div>
     </template>
 
     <!-- 固定支出 -->
     <template v-else-if="tab === 4">
-      <div class="head"><h1>固定支出</h1><span>每月 {{ hkd(fixedSum(thisMonth)) }}</span></div>
+      <div class="head"><h1>固定支出</h1><span style="text-align:right">{{ W }} {{ hkd(fixedSum(thisMonth)) }}<br>每年約 {{ hkd(yearly) }}</span></div>
+      <button v-if="dues.length" class="main-add" style="font-size:17px" @click="sheet = {kind:'due'}">確認 {{ dues.length }} 筆付款</button>
       <div class="card">
-        <div v-for="s in led.subs" :key="s.id" class="row line"><button class="grow break" style="text-align:left;min-height:44px" @click="editSub(s)"><span style="font-size:17px">{{ s.name }}</span><br><span class="mute">每月 {{ s.day }} 日</span></button><span class="num">{{ hkd(s.amt) }}</span><button class="soft" :aria-pressed="isOn(s)" :aria-label="s.name + (isOn(s) ? '已啟用' : '已停用')" @click="toggleSub(s)">{{ isOn(s) ? '已啟用' : '已停用' }}</button></div>
-        <p v-if="!led.subs.length">加入月費、租金等每月固定開支，會自動計入本月支出。</p>
+        <div v-for="s in led.subs" :key="s.id" class="row line"><button class="grow break" style="text-align:left;min-height:44px" @click="editSub(s)"><span style="font-size:17px">{{ s.name }}</span><br><span class="mute">{{ termText(s) }}</span></button><span class="num">{{ hkd(termAt(s, calMonth).amt) }}</span><button class="soft" :aria-pressed="isOn(s)" :aria-label="s.name + (isOn(s) ? '已啟用' : '已停用')" @click="toggleSub(s)">{{ isOn(s) ? '已啟用' : '已停用' }}</button></div>
+        <p v-if="!led.subs.length">加入月費、租金、保險等定期開支，會自動計入支出。付款日後可以確認實際金額。</p>
         <button class="add" @click="editSub(null)">加一項</button>
       </div>
     </template>
@@ -252,10 +263,15 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <template v-else>
       <div class="head"><h1>帳簿</h1><span>點選以切換</span></div>
       <div v-for="l in db.ledgers" :key="l.id" class="book row" :class="{on: l.id === db.active}">
-        <button class="pick" :aria-pressed="l.id === db.active" @click="switchBook(l)"><span class="break" style="font-size:21px;font-weight:900">{{ l.name }}</span><br><span style="font-size:15px">{{ l.records.length }} 項紀錄{{ l.budget ? '，預算 ' + hkd(l.budget) : '' }}</span></button>
+        <button class="pick" :aria-pressed="l.id === db.active" @click="switchBook(l)"><span class="break" style="font-size:21px;font-weight:900">{{ l.name }}</span><br><span style="font-size:15px">{{ l.records.length }} 項紀錄{{ budgetAt(l, thisMonth).total ? '，預算 ' + hkd(budgetAt(l, thisMonth).total) : '' }}</span></button>
         <button class="soft" style="border-color:var(--ink)" :aria-label="l.name + '設定'" @click="openBook(l)">設定</button>
       </div>
       <button class="pill" style="width:100%;height:52px;border-style:dashed" @click="newBook">新增帳簿</button>
+      <h2>預算週期</h2>
+      <div class="card" style="padding:14px 16px">
+        <label class="row"><b>每月開始日</b><select class="field" style="width:auto" :value="db.startDay" @change="setStart(Number($event.target.value))" aria-label="每月開始日"><option v-for="d in 31" :key="d" :value="d">{{ d }} 日</option></select></label>
+        <p class="mute" style="margin:8px 0 0">可設為發薪日，適用於所有帳簿。現時一期：{{ monthText(thisMonth) }}。{{ db.startDay > 28 ? '沒有這一日的月份，會用該月最後一日。' : '' }}</p>
+      </div>
       <h2>備份</h2>
       <div class="card" style="padding:14px 16px">
         <b>{{ db.backupAt ? '上次匯出：' + dayText(db.backupAt) : '尚未匯出備份' }}</b>
@@ -263,6 +279,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="cta" @click="exportAll">匯出備份</button><button class="soft" @click="$refs.file.click()">匯入備份</button></div>
         <input ref="file" type="file" accept=".json,application/json" hidden aria-label="選擇備份檔" @change="importFile">
       </div>
+      <p style="color:var(--on-navy);font-size:14px;text-align:center">第二版　{{ ready ? '已可離線使用' : '離線功能尚未準備好' }}</p>
     </template>
   </main>
 
@@ -294,7 +311,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:22px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
         <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ sheet.r.payer }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template></p>
         <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v > 0" class="row line"><span>{{ n }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><button class="soft" @click="fillFrom(sheet.r, false)">再記一筆</button><button class="cta" @click="fillFrom(sheet.r, true)">修改</button><button class="soft warn" @click="removeRecord(sheet.r)">刪除紀錄</button><button class="soft" @click="sheet = null">關閉</button></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><button class="soft" @click="fillFrom(sheet.r, false)">再記一筆</button><button class="cta" @click="fillFrom(sheet.r, true)">修改</button><button class="soft" @click="addTpl(sheet.r)">加入快捷</button><button class="soft warn" @click="removeRecord(sheet.r)">刪除紀錄</button><button class="add" style="grid-column:1/-1" @click="sheet = null">關閉</button></div>
       </template>
 
       <template v-else-if="sheet.kind === 'cur'">
@@ -311,16 +328,51 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <form v-else-if="sheet.kind === 'sub'" @submit.prevent="saveSub">
         <h3>{{ sheet.s ? '修改固定支出' : '新增固定支出' }}</h3>
         <label for="sn">名稱</label><input id="sn" class="field" v-model.trim="sheet.name" maxlength="20">
-        <label for="sa">每月金額（HKD）</label><input id="sa" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
-        <label for="sd">每月付款日</label><input id="sd" class="field num" type="number" min="1" max="31" inputmode="numeric" v-model="sheet.day">
-        <p v-if="sheet.err" class="warn">{{ sheet.err }}</p>
+        <label for="sa">每次金額（HKD）</label><input id="sa" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
+        <div class="lab">週期</div><div class="chips"><button v-for="(t, k) in EVERY" :key="k" type="button" :aria-pressed="sheet.every === Number(k)" @click="sheet.every = Number(k)">{{ t }}</button></div>
+        <template v-if="sheet.every > 1"><label for="sm">{{ sheet.every === 12 ? '付款月份' : '其中一個付款月份' }}</label><select id="sm" class="field" v-model="sheet.mon"><option v-for="k in 12" :key="k" :value="k">{{ k }} 月</option></select></template>
+        <label for="sd">付款日</label><input id="sd" class="field num" type="number" min="1" max="31" inputmode="numeric" v-model="sheet.day">
+        <template v-if="sheet.s"><div class="lab">更改的適用範圍</div><div class="chips"><button type="button" :aria-pressed="!sheet.all" @click="sheet.all = false">由本月起</button><button type="button" :aria-pressed="sheet.all" @click="sheet.all = true">更正所有月份</button></div>
+          <template v-if="Object.keys(sheet.s.done).length"><div class="lab">最近確認</div><div v-for="m in Object.keys(sheet.s.done).sort().reverse().slice(0, 6)" :key="m" class="row line"><span>{{ m.replace('-', '年') }}月</span><span class="num">{{ sheet.s.done[m].skip ? '沒有付款' : hkd(sheet.s.done[m].amt) }}</span><button type="button" class="soft" @click="delete sheet.s.done[m]">取消確認</button></div></template></template>
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
         <div class="row" style="margin-top:18px"><button v-if="sheet.s" type="button" class="soft warn" @click="removeSub(sheet.s)">刪除</button><button v-else type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
+      </form>
+
+      <template v-else-if="sheet.kind === 'due'">
+        <h3>確認固定支出</h3><p class="mute">未確認前，會按預計金額計入支出。</p>
+        <div v-for="b in dues" :key="b.s.id + b.m" class="line"><div class="row"><span class="break"><b>{{ b.s.name }}</b><br><span class="mute">{{ dayText(b.date.getTime()) }}</span></span><input class="field num" style="width:120px;text-align:right" inputmode="decimal" :value="b.amt" :aria-label="b.s.name + '實際金額'" ></div>
+          <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="soft" @click="settleBill(b, null)">這次沒有付款</button><button class="cta" @click="settleBill(b, $event.target.closest('.line').querySelector('input').value)">已付款</button></div></div>
+        <p v-if="!dues.length">全部已處理。</p>
+        <button class="add" style="margin-top:10px" @click="sheet = null">關閉</button>
+      </template>
+
+      <template v-else-if="sheet.kind === 'tpls'">
+        <h3>管理快捷記帳</h3><p class="mute">在首頁點開任何一筆紀錄，再按「加入快捷」，便可新增。</p>
+        <div v-for="(t, i) in led.tpls" :key="t.id" class="row line"><input class="field grow" v-model.lazy.trim="t.name" maxlength="20" aria-label="快捷名稱"><span class="num">{{ money(t.rec.total, t.rec.cur) }}</span><button class="step" style="background:none" :aria-label="'移除快捷' + t.name" @click="led.tpls.splice(i, 1)">×</button></div>
+        <button class="cta" style="width:100%;margin-top:16px" @click="sheet = null">完成</button>
+      </template>
+
+      <form v-else-if="sheet.kind === 'pay'" @submit.prevent="savePay">
+        <h3>{{ sheet.p ? '修改還款' : '記錄還款' }}</h3><p style="margin:6px 0 0">{{ sheet.from }} 還給 {{ sheet.to }}<template v-if="sheet.due">，尚欠 {{ money(sheet.due, sCur) }}</template></p>
+        <label for="pa">還款金額（{{ sCur }}）</label><input id="pa" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
+        <p v-if="sheet.due && Number(sheet.amt) > 0" class="mute" role="status" style="margin:6px 0 0">{{ Number(sheet.amt) < sheet.due ? '還款後尚欠 ' + money(sheet.due - Number(sheet.amt), sCur) : Number(sheet.amt) > sheet.due ? '多還 ' + money(Number(sheet.amt) - sheet.due, sCur) + '，會變成' + sheet.from + '應收的款項' : '還款後全數還清' }}</p>
+        <div class="lab">方式（可不選）</div><div class="chips"><button v-for="w in PAYWAYS" :key="w" type="button" :aria-pressed="sheet.how === w" @click="sheet.how = sheet.how === w ? '' : w">{{ w }}</button></div>
+        <label for="pd">日期</label><input id="pd" class="field" type="date" v-model="sheet.date" :max="dateKey(now)">
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+        <div class="row" style="margin-top:18px"><button v-if="sheet.p" type="button" class="soft warn" @click="unpay(sheet.p)">刪除還款</button><button v-else type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
       </form>
 
       <template v-else-if="sheet.kind === 'book'">
         <h3>帳簿設定</h3>
         <label for="bn">名稱</label><input id="bn" class="field" :value="sheet.l.name" maxlength="16" @change="renameBook(sheet.l, $event)">
-        <label for="bb">每月預算（HKD）</label><input id="bb" class="field num" inputmode="decimal" :value="sheet.l.budget || ''" placeholder="不設預算" @change="setBudget(sheet.l, $event)">
+        <label for="bb">每期總預算（HKD）</label><input id="bb" class="field num" inputmode="decimal" :value="budgetAt(sheet.l, thisMonth).total || ''" placeholder="不設預算" @change="setBudget(sheet.l, $event)">
+        <p class="mute" style="margin:4px 0 0">由{{ W }}起生效，過往的預算不變。</p>
+        <div class="lab">預算結轉</div><div class="chips"><button :aria-pressed="!sheet.l.roll" @click="sheet.l.roll = null">不結轉</button><button :aria-pressed="!!sheet.l.roll" @click="sheet.l.roll = sheet.l.roll || thisMonth">結轉到下期</button></div>
+        <p v-if="sheet.l.roll" class="mute" style="margin:4px 0 0">由 {{ monthText(sheet.l.roll) }} 起，未用完或超支的金額都會帶到下一期。</p>
+        <div class="lab">類別和預算</div>
+        <div v-for="(c, i) in sheet.l.cats" :key="c" class="catrow"><input class="field" :value="c" maxlength="8" :aria-label="'類別名稱：' + c" @change="renameCat(sheet.l, i, $event)"><input class="field num" inputmode="decimal" :value="budgetAt(sheet.l, thisMonth).cats[c] || ''" placeholder="不設" :aria-label="c + '預算'" @change="setCap(sheet.l, c, $event)"><button class="step" style="background:none" :disabled="sheet.l.cats.length < 2" :aria-label="'移除類別' + c" @click="dropCat(sheet.l, i)">×</button></div>
+        <p v-if="budgetAt(sheet.l, thisMonth).total && capSum(sheet.l) > budgetAt(sheet.l, thisMonth).total" class="warn" style="margin:0 0 8px">各類別預算合計 {{ hkd(capSum(sheet.l)) }}，已超過總預算。</p>
+        <form class="row" @submit.prevent="addCat(sheet.l)"><input class="field grow" v-model="newCat" maxlength="8" placeholder="新類別名稱" aria-label="新類別名稱"><button class="soft">新增</button></form>
         <div class="lab">成員</div>
         <div v-for="n in sheet.l.members" :key="n" class="row line"><span class="grow break">{{ n }}</span><button class="soft" :aria-pressed="sheet.l.me === n" @click="sheet.l.me = n">{{ sheet.l.me === n ? '這是我' : '設為我' }}</button><button class="step" style="background:none" :aria-label="'移除' + n" @click="dropMember(sheet.l, n)">×</button></div>
         <form class="row" style="margin-top:10px" @submit.prevent="addMember(sheet.l)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
@@ -348,9 +400,11 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   <div role="status"><div v-if="toast" class="toast" :class="{low: tab === 1}"><span>{{ toast.text }}</span><button v-if="toast.undo" @click="toast.undo(); toast = null">復原</button></div></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"></script>
+<script src="vue-3.3.4.js"></script>
+<script>window.Vue || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"><\/script>')</script>
 <script>
-const STORE = 'js_v8';
+const STORE = 'js_v9', OLD_STORE = 'js_v8';                       // 升級時舊資料原封不動，可作回復之用
+const FORMAT = 2;
 const CODES = ['HKD', 'JPY', 'KRW', 'TWD'];
 const FALLBACK = { HKD: 1, JPY: 0.051, KRW: 0.0056, TWD: 0.24 };   // 1 單位兌 HKD
 const SIGN = { HKD: '$', JPY: '¥', KRW: '₩', TWD: 'NT$' };
@@ -367,12 +421,29 @@ const TABS = [
 
 const DIGITS = { HKD: 2, JPY: 0, KRW: 0, TWD: 0 };                    // 各貨幣的小數位
 
+const FIXED = '固定支出', PAYWAYS = ['現金', '轉數快', '銀行轉帳', '其他'];
+const EVERY = { 1: '每月', 3: '每季', 12: '每年' };
+
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const num = v => { const n = Number(v); return v !== null && Number.isFinite(n) ? n : 0; };
 const pad2 = n => String(n).padStart(2, '0');
 const dateKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 const monthKey = t => dateKey(t).slice(0, 7);
 const shiftMonth = (m, n) => { const [y, k] = m.split('-').map(Number); return monthKey(new Date(y, k - 1 + n, 1)); };
+// 預算週期以「開始日所在的月份」命名；短月份沒有該日時，用該月最後一日。
+const monthNo = m => { const [y, k] = m.split('-').map(Number); return y * 12 + k; };
+const dayIn = (m, d) => { const [y, k] = m.split('-').map(Number); return new Date(y, k - 1, Math.min(d, new Date(y, k, 0).getDate())); };
+const periodOf = (t, first) => { const m = monthKey(t); return dateKey(t) < dateKey(dayIn(m, first)) ? shiftMonth(m, -1) : m; };
+
+// 固定支出：terms 記錄每次更改後的金額和日期，過往月份沿用當時的內容。
+const termAt = (s, m) => s.terms.filter(t => t.from <= m).pop() || s.terms[0];
+function billIn(s, m) {
+  const t = termAt(s, m), done = s.done[m];
+  const on = s.spans.some(p => p.from <= m && (!p.to || m < p.to)) && (monthNo(m) - monthNo(t.anchor)) % t.every === 0;
+  return on || done ? { s, m, date: dayIn(m, t.day), done, amt: done ? (done.skip ? 0 : done.amt) : t.amt } : null;
+}
+const budgetAt = (l, p) => l.budgets.filter(b => b.from <= p).pop() || { from: p, total: 0, cats: {} };
+
 const money = (v, cur) => {
   const digits = DIGITS[cur], r = Number(num(v).toFixed(digits));
   return (r < 0 ? '-' : '') + SIGN[cur] + Math.abs(r).toLocaleString('en-US', { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -470,18 +541,27 @@ function settle(net, eps) {
   return groups.flatMap(greedy);
 }
 
-const newLedger = (name, members = ['我'], me = '我') => ({ id: uid(), name, budget: 0, members, me, cur: 'HKD', settleCur: 'HKD', lock: null, records: [], pays: [], subs: [] });
+const newLedger = (name, members = ['我'], me = '我', cats = CATS) => ({ id: uid(), name, members, me, cur: 'HKD', settleCur: 'HKD', lock: null, cats: [...cats], budgets: [], roll: null, tpls: [], records: [], pays: [], subs: [] });
+
+// 把第一版格式的帳簿轉為第二版。
+function upgradeLedger(l) {
+  const { budget, subs, ...rest } = l;
+  return { ...rest, cats: [...CATS], budgets: budget > 0 ? [{ from: '0000-00', total: budget, cats: {} }] : [], roll: null, tpls: [],
+    subs: subs.map(s => ({ id: s.id, name: s.name, spans: s.spans, done: {}, ask: monthKey(Date.now()), terms: [{ from: s.spans[0].from, amt: s.amt, day: s.day, every: 1, anchor: s.spans[0].from }] })) };
+}
 
 // 讀取資料；首次使用新版時，把舊版紀錄轉成一本帳簿。舊資料保留不刪。
 function load() {
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const valid = x => x && Array.isArray(x.ledgers) && x.ledgers.length;
   const saved = read(STORE);
-  if (saved && Array.isArray(saved.ledgers) && saved.ledgers.length) return saved;
-  const broken = localStorage.getItem(STORE);
+  if (valid(saved)) return saved;
+  const broken = localStorage.getItem(STORE), old = read(OLD_STORE);
   if (broken) try { localStorage.setItem(STORE + '_bad', broken); } catch (e) { /* 空間不足時略過 */ }
+  if (valid(old)) return { ...old, v: FORMAT, startDay: 1, ledgers: old.ledgers.map(upgradeLedger) };
   const first = p => { for (const v of ['13', '12', '11', '10']) { const x = read(p + '_v7_' + v); if (Array.isArray(x)) return x; } return []; };
   const oldH = first('js_h').filter(h => h && typeof h === 'object'), oldM = first('js_m').filter(m => typeof m === 'string');
-  const daily = newLedger('日常'), db = { ledgers: [daily], active: daily.id, rates: { ...FALLBACK }, ratesAt: 0 };
+  const daily = newLedger('日常'), db = { v: FORMAT, startDay: 1, ledgers: [daily], active: daily.id, rates: { ...FALLBACK }, ratesAt: 0 };
   if (oldH.length || oldM.length) {
     const trip = newLedger('舊有紀錄', oldM, null);
     trip.cur = 'JPY';
@@ -510,41 +590,48 @@ function readBackup(text) {
   const mon = x => { need(/^\d{4}-\d\d$/.test(x)); return x; };
   const form = x => { const h = obj(x); need([0, 1, 2, 3].includes(h.how)); return { how: h.how, off: map(h.off, flag), qty: map(h.qty, fin), fix: map(h.fix, expr), items: arr(h.items).map(i => ({ id: uid(), name: str(i.name), expr: expr(i.expr), off: map(i.off, flag) })) }; };
   const file = obj(JSON.parse(text));
-  need(file.app === 'jausou' && file.version === 1);
+  need(file.app === 'jausou' && [1, FORMAT].includes(file.version));
+  const day = x => { need(Number.isInteger(x) && x >= 1 && x <= 31); return x; };
+  const split = r => { need(r.type === 'self' || r.type === 'split'); return { type: r.type, note: str(r.note, 500), cat: str(r.cat, 12), cur: cur(r.cur), total: fin(r.total), payer: str(r.payer), splits: map(r.splits, fin), ...(r.form ? { form: form(r.form) } : {}) }; };
   const d = obj(file.data), ledgers = arr(d.ledgers).map(l => {
+    if (file.version === 1) l = upgradeLedger(l);
     const members = [...new Set(arr(l.members).map(m => str(m)))];
     const out = {
-      id: str(l.id), name: str(l.name), budget: Math.max(0, fin(l.budget)), members, me: members.includes(l.me) ? l.me : null, cur: cur(l.cur), settleCur: cur(l.settleCur),
+      id: str(l.id), name: str(l.name), members, me: members.includes(l.me) ? l.me : null, cur: cur(l.cur), settleCur: cur(l.settleCur),
       lock: l.lock ? { cur: cur(l.lock.cur), rate: plus(l.lock.rate) } : null,
-      records: arr(l.records).map(r => {
-        need(r.type === 'self' || r.type === 'split');
-        const o = { id: str(r.id), at: time(r.at), type: r.type, note: str(r.note, 500), cat: CATS.includes(r.cat) ? r.cat : '其他', cur: cur(r.cur), rate: plus(r.rate), manual: !!r.manual, total: fin(r.total), payer: str(r.payer), splits: map(r.splits, fin) };
-        if (r.form) o.form = form(r.form);
-        return o;
-      }),
-      pays: arr(l.pays).map(p => ({ id: str(p.id), from: str(p.from), to: str(p.to), amt: fin(p.amt), at: time(p.at) })),
-      subs: arr(l.subs).map(s => { need(arr(s.spans).length); return { id: str(s.id), name: str(s.name), amt: plus(s.amt), day: fin(s.day), spans: s.spans.map(p => ({ from: mon(p.from), to: p.to ? mon(p.to) : null })) }; })
+      cats: [...new Set(arr(l.cats).map(c => str(c, 12)))], roll: l.roll ? mon(l.roll) : null,
+      budgets: arr(l.budgets).map(b => ({ from: mon(b.from), total: Math.max(0, fin(b.total)), cats: map(b.cats, plus) })),
+      tpls: arr(l.tpls).map(t => ({ id: str(t.id), name: str(t.name), rec: split(obj(t.rec)) })),
+      records: arr(l.records).map(r => ({ id: str(r.id), at: time(r.at), rate: plus(r.rate), manual: !!r.manual, ...split(r) })),
+      pays: arr(l.pays).map(p => ({ id: str(p.id), from: str(p.from), to: str(p.to), amt: fin(p.amt), at: time(p.at), how: p.how ? str(p.how) : '' })),
+      subs: arr(l.subs).map(s => {
+        need(arr(s.spans).length && arr(s.terms).length);
+        return { id: str(s.id), name: str(s.name), ask: mon(s.ask), spans: s.spans.map(p => ({ from: mon(p.from), to: p.to ? mon(p.to) : null })),
+          terms: s.terms.map(t => { need(EVERY[t.every]); return { from: mon(t.from), amt: plus(t.amt), day: day(t.day), every: t.every, anchor: mon(t.anchor) }; }),
+          done: Object.fromEntries(Object.entries(obj(s.done)).map(([m, x]) => [mon(m), x.skip ? { skip: true, at: time(x.at) } : { amt: plus(x.amt), at: time(x.at) }])) };
+      })
     };
-    need(!out.pays.length || out.lock);
+    need(out.cats.length && (!out.pays.length || out.lock));
     return out;
   });
   need(ledgers.length && new Set(ledgers.map(l => l.id)).size === ledgers.length);
-  return { savedAt: num(file.savedAt), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
+  return { savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
 }
 
 const copy = x => JSON.parse(JSON.stringify(x));
-const blank = led => ({ editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: CATS[0], payer: led.me || led.members[0] || '', how: 0, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
+const blank = led => ({ editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: led.cats[0], payer: led.me || led.members[0] || '', how: 0, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
 
 if (!window.Vue) document.getElementById('fail').hidden = false;
 else Vue.createApp({
   data() {
-    const db = load(), led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
+    const db = load();
+    const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
     db.active = led.id;
-    return { db, tab: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: monthKey(Date.now()), filter: '', q: '', showAll: false, padShut: false, newName: '', field: 'total', f: blank(led), draft: null, sheet: null, toast: null };
+    return { db, tab: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', showAll: false, padShut: false, newName: '', newCat: '', field: 'total', f: blank(led), draft: null, sheet: null, toast: null };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
-    Object.assign(this, { LIMIT: 20, CODES, CATS, TABS, EPS, calc, money, dateKey, shiftMonth,
+    Object.assign(this, { LIMIT: 20, FIXED, PAYWAYS, EVERY, budgetAt, termAt, CODES, TABS, EPS, calc, money, dateKey, shiftMonth,
       HOWS: ['平均分', '按份數', '指定金額', '逐項'],
       TIPS: ['點選姓名可剔除成員', '小童可按半份計算', '點選姓名後輸入金額', '輸入每項金額，再選擇分攤者'],
       KEYS: ['C', '+10%', '⌫', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '.', '0', '00', '記帳'],
@@ -560,18 +647,29 @@ else Vue.createApp({
     addEventListener('popstate', this.onBack);
     setInterval(this.tick, 60000);
     this.save(); this.fetchRates();
+    if (localStorage.getItem(STORE + '_bad') && !this.db.badSeen) { this.db.badSeen = true; this.say('上次的資料未能讀取，已回復較早的紀錄'); }
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+        this.ready = true;
+        // 首次開啟時字型已先行下載，交給離線快取保存
+        reg.active.postMessage(performance.getEntriesByType('resource').map(e => e.name).filter(u => /^https:\/\/fonts\./.test(u)));
+      }).catch(() => {});
+    }
   },
   watch: {
     db: { deep: true, handler() { if (this.adopting) this.adopting = false; else this.save(); } },
     place: { flush: 'post', handler(now, old) { this.track(now, old); } },
-    sheet(s) { if (s) this.toast = null; if (s) this.$nextTick(() => this.$refs.sheet && this.$refs.sheet.focus()); this.newName = ''; }
+    sheet(s) { if (s) this.toast = null; if (s) this.$nextTick(() => this.$refs.sheet && this.$refs.sheet.focus()); this.newName = ''; this.newCat = ''; }
   },
   computed: {
     led() { return this.db.ledgers.find(l => l.id === this.db.active); },
     place() { return { tab: this.tab, over: this.covered }; },
     yesterday() { const d = new Date(this.now); d.setDate(d.getDate() - 1); return dateKey(d); },
     covered() { return this.wheel || !!this.sheet; },
-    thisMonth() { return monthKey(this.now); },
+    thisMonth() { return periodOf(this.now, this.db.startDay); },
+    calMonth() { return monthKey(this.now); },
+    W() { return this.db.startDay === 1 ? '本月' : '本期'; },
+    entryCats() { return this.led.cats.includes(this.f.cat) ? this.led.cats : [...this.led.cats, this.f.cat]; },
 
     // ---- 記帳表格 ----
     byItem() { return this.f.type === 'split' && this.f.how === 3; },
@@ -649,19 +747,38 @@ else Vue.createApp({
     },
     needBackup() { return this.db.ledgers.reduce((t, l) => t + l.records.length, 0) >= 10 && this.now - num(this.db.backupAt) > 30 * 864e5 && this.now > num(this.db.snooze); },
     todaySpent() { const d = dateKey(this.now); return this.led.records.reduce((t, r) => t + (dateKey(r.at) === d ? this.mine(r) : 0), 0); },
-    left() { return this.led.budget - this.monthSum(this.thisMonth); },
-    leftText() { return (this.left >= 0 ? '尚餘 ' : '超支 ') + this.hkd(Math.abs(this.left)); },
+    // 每個週期、每個類別的個人支出（不包括固定支出）
+    sums() {
+      const o = {};
+      this.led.records.forEach(r => { const p = periodOf(r.at, this.db.startDay), c = o[p] || (o[p] = {}); c[r.cat] = (c[r.cat] || 0) + this.mine(r); });
+      return o;
+    },
+    avail() { return this.availIn(this.thisMonth); },
+    left() { return this.avail - this.monthSum(this.thisMonth); },
+    leftText() { return this.gapText(this.left); },
     perDayText() {
-      if (this.left <= 0) return '本月預算已用完';
-      const d = new Date(this.now), days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
-      return '每日可用約 ' + this.hkd(Math.floor(this.left / days));
+      if (this.left <= 0) return this.W + '預算已用完';
+      const d = new Date(this.now), end = dayIn(shiftMonth(this.thisMonth, 1), this.db.startDay);
+      return '每日可用約 ' + this.hkd(Math.floor(this.left / Math.max(1, Math.round((end - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5))));
     },
     catSums() {
-      const o = {};
-      this.led.records.forEach(r => { if (monthKey(r.at) === this.month) o[r.cat] = (o[r.cat] || 0) + this.mine(r); });
-      const s = this.fixedSum(this.month); if (s) o['固定支出'] = s;
-      return Object.entries(o).filter(x => x[1] > 0).map(([name, v]) => ({ name, v })).sort((a, b) => b.v - a.v);
+      const o = { ...this.sums[this.month] }, caps = budgetAt(this.led, this.month).cats, f = this.fixedSum(this.month);
+      if (f) o[FIXED] = f;
+      Object.keys(caps).forEach(c => { o[c] = o[c] || 0; });
+      return Object.entries(o).filter(([c, v]) => v > 0 || caps[c]).map(([name, v]) => ({ name, v, cap: caps[name] || 0 })).sort((a, b) => b.v - a.v);
     },
+    alerts() {
+      const caps = budgetAt(this.led, this.thisMonth).cats, used = this.sums[this.thisMonth] || {};
+      return Object.keys(caps).map(name => ({ name, pct: Math.floor((used[name] || 0) / caps[name] * 100 + 1e-6), left: caps[name] - (used[name] || 0) })).filter(x => x.pct >= 80).sort((a, b) => b.pct - a.pct);
+    },
+    // 已到付款日而未確認的固定支出
+    dues() {
+      const out = [], today = dateKey(this.now);
+      this.led.subs.forEach(s => { for (let m = s.ask, i = 0; m <= this.calMonth && i < 240; m = shiftMonth(m, 1), i++) { const b = billIn(s, m); if (b && !b.done && dateKey(b.date) <= today) out.push(b); } });
+      return out.sort((a, b) => a.date - b.date);
+    },
+    yearly() { return this.led.subs.reduce((t, s) => { const x = termAt(s, this.calMonth); return t + (this.isOn(s) ? x.amt * 12 / x.every : 0); }, 0); },
+    owed() { const me = this.led.me, add = k => this.transfers.reduce((t, x) => t + (me && x[k] === me ? x.amt : 0), 0); return { get: add('to'), give: add('from') }; },
 
     // ---- 結算 ----
     sCur() { return this.led.lock ? this.led.lock.cur : this.led.settleCur; },
@@ -717,7 +834,7 @@ else Vue.createApp({
       this.db = db;
       if (!kept) this.resetView();
       if (this.sheet && this.sheet.l) { const l = db.ledgers.find(l => l.id === this.sheet.l.id); if (l) this.sheet.l = l; else this.sheet = null; }
-      else if (this.sheet && (this.sheet.r || this.sheet.s)) this.sheet = null;
+      else if (this.sheet && (this.sheet.r || this.sheet.s || this.sheet.p)) this.sheet = null;
     },
     book(id) { return this.db.ledgers.find(l => l.id === id); },
 
@@ -755,7 +872,14 @@ else Vue.createApp({
     fit() { this.scale = Math.min(1, innerWidth / 390); },
     hkd(v) { return money(v, 'HKD'); },
     dayText(t) { const d = new Date(t), y = d.getFullYear(); return dateKey(t) === dateKey(this.now) && t !== this.now ? '今日' : (y === new Date(this.now).getFullYear() ? '' : y + '年') + (d.getMonth() + 1) + '月' + d.getDate() + '日'; },
-    monthText(m) { const [y, k] = m.split('-'); return y + '年' + Number(k) + '月'; },
+    monthText(p) {
+      const [y, k] = p.split('-');
+      if (this.db.startDay === 1) return y + '年' + Number(k) + '月';
+      const a = dayIn(p, this.db.startDay), b = dayIn(shiftMonth(p, 1), this.db.startDay); b.setDate(b.getDate() - 1);
+      const t = d => (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      return (y === this.calMonth.slice(0, 4) ? '' : y + '年') + t(a) + '至' + t(b);
+    },
+    gapText(v) { return (v >= 0 ? '尚餘 ' : '超支 ') + this.hkd(Math.abs(v)); },
     hasOp: e => /[+\-×÷]/.test(e || ''),
     pretty: e => e.replace(/-/g, '−'),
 
@@ -801,10 +925,12 @@ else Vue.createApp({
       const r = { id: old ? old.id : uid(), at, type: f.type, note: f.note || (this.byItem ? titles.join('、').slice(0, 40) : ''), cat: f.cat, cur: f.cur, rate: this.rate, manual: f.cur !== 'HKD' && f.manual, total: this.sum, payer: split ? f.payer : '', splits: split ? { ...this.shares } : {} };
       if (split) r.form = copy({ how: f.how, off: f.off, qty: f.qty, fix: f.fix, items: f.how === 3 ? f.items : [] });
       if (old) { this.led.records.splice(this.led.records.indexOf(old), 1, r); this.endEdit(); this.go(0); return this.say('已儲存修改', () => { const l = this.book(home), i = l ? l.records.findIndex(x => x.id === r.id) : -1; if (i >= 0) l.records.splice(i, 1, before); }); }
+      const twin = this.led.records.some(x => dateKey(x.at) === f.date && x.total === r.total && x.cur === r.cur && x.cat === r.cat && x.note === r.note && x.type === r.type);
       this.led.records.push(r);
       const keep = { type: f.type, manual: f.manual, rate: f.rate, payer: f.payer };
       this.f = { ...blank(this.led), ...keep }; this.field = 'total'; this.filter = ''; this.q = '';
-      this.go(split ? 2 : 0); this.say('已記帳：' + r.cat + ' ' + money(r.total, r.cur), () => { const l = this.book(home); if (!l) return; if (this.f.editing === r.id) this.endEdit(); l.records = l.records.filter(x => x.id !== r.id); });
+      this.go(split ? 2 : 0); const hot = periodOf(r.at, this.db.startDay) === this.thisMonth && this.alerts.find(x => x.name === r.cat);
+      this.say('已記帳：' + r.cat + ' ' + money(r.total, r.cur) + (twin ? '。同日已有相同紀錄' : hot ? '。' + r.cat + '預算已用 ' + hot.pct + '%' : ''), () => { const l = this.book(home); if (!l) return; if (this.f.editing === r.id) this.endEdit(); l.records = l.records.filter(x => x.id !== r.id); });
     },
     // 把紀錄填回表格：edit 為修改原紀錄，否則以今日日期再記一筆
     fillFrom(r, edit) {
@@ -828,7 +954,7 @@ else Vue.createApp({
 
     // ---- 備份 ----
     async exportAll() {
-      const name = 'jausou-backup-' + dateKey(Date.now()) + '.json', text = JSON.stringify({ app: 'jausou', version: 1, savedAt: Date.now(), data: this.db });
+      const name = 'jausou-backup-' + dateKey(Date.now()) + '.json', text = JSON.stringify({ app: 'jausou', version: FORMAT, savedAt: Date.now(), data: this.db });
       const file = new File([text], name, { type: 'application/json' });
       let shared = false;
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -848,13 +974,13 @@ else Vue.createApp({
     },
     restore(d, replace) {
       const before = copy(this.db), books = copy(d.ledgers);
-      if (replace) { this.db.ledgers = books; this.db.active = d.active; }
+      if (replace) { this.db.startDay = d.startDay; this.db.ledgers = books; this.db.active = d.active; }
       else {
         books.forEach(l => { l.id = uid(); if (this.db.ledgers.some(x => x.name === l.name)) l.name += '（匯入）'; });
         this.db.ledgers.push(...books);
       }
       this.sheet = null; this.resetView();
-      this.say(replace ? '已取代為備份內容' : '已加入 ' + books.length + ' 本帳簿', () => { this.db.ledgers = before.ledgers; this.db.active = before.active; this.resetView(); });
+      this.say(replace ? '已取代為備份內容' : '已加入 ' + books.length + ' 本帳簿', () => { this.db.startDay = before.startDay; this.db.ledgers = before.ledgers; this.db.active = before.active; this.resetView(); });
     },
     resetView() { this.draft = null; this.f = blank(this.led); this.field = 'total'; this.filter = ''; this.q = ''; this.showAll = false; this.month = this.thisMonth; },
     removeRecord(r) {
@@ -876,27 +1002,108 @@ else Vue.createApp({
       }
       this.say(ok ? '已複製，可以貼到訊息內' : '未能複製，請重試');
     },
-    pay(t) {
-      if (!this.led.lock) this.led.lock = { cur: this.led.settleCur, rate: this.rateOf(this.led.settleCur) };
-      this.led.pays.unshift({ id: uid(), from: t.from, to: t.to, amt: t.amt, at: Date.now() });
+    openPay(t, p) { this.sheet = { kind: 'pay', p, from: t.from, to: t.to, due: p ? 0 : t.amt, amt: String(fromUnits(toUnits(t.amt, this.sCur), this.sCur)), how: p ? p.how || '' : '', date: dateKey(p ? p.at : this.now), err: '' }; },
+    savePay() {
+      const x = this.sheet, amt = fromUnits(toUnits(x.amt, this.sCur), this.sCur);
+      if (!(amt > 0)) return x.err = '請輸入有效的金額';
+      if (!x.date) return x.err = '請選擇日期';
+      const at = x.p && dateKey(x.p.at) === x.date ? x.p.at : x.date === dateKey(Date.now()) ? Date.now() : new Date(x.date + 'T12:00:00').getTime();
+      if (x.p) Object.assign(x.p, { amt, how: x.how, at });
+      else {
+        if (!this.led.lock) this.led.lock = { cur: this.led.settleCur, rate: this.rateOf(this.led.settleCur) };
+        this.led.pays.unshift({ id: uid(), from: x.from, to: x.to, amt, how: x.how, at });
+      }
+      this.sheet = null;
     },
-    unpay(p) { this.led.pays = this.led.pays.filter(x => x.id !== p.id); if (!this.led.pays.length) this.led.lock = null; },
+    unpay(p) {
+      const home = this.led.id, lock = copy(this.led.lock), old = copy(p);
+      this.led.pays = this.led.pays.filter(x => x.id !== p.id); if (!this.led.pays.length) this.led.lock = null;
+      this.sheet = null;
+      this.$nextTick(() => this.say('已刪除還款紀錄', () => { const l = this.book(home); if (l) { l.pays.unshift(old); l.lock = l.lock || lock; } }));
+    },
 
     // ---- 固定支出 ----
     isOn: s => !s.spans[s.spans.length - 1].to,
-    fixedSum(m) { return this.led.subs.reduce((t, s) => t + (s.spans.some(p => p.from <= m && (!p.to || m < p.to)) ? s.amt : 0), 0); },
-    monthSum(m) { return this.led.records.reduce((t, r) => t + (monthKey(r.at) === m ? this.mine(r) : 0), this.fixedSum(m)); },
+    billsIn(p) {
+      const from = dateKey(dayIn(p, this.db.startDay)), to = dateKey(dayIn(shiftMonth(p, 1), this.db.startDay));
+      return this.led.subs.flatMap(s => [p, shiftMonth(p, 1)].map(m => billIn(s, m))).filter(b => b && dateKey(b.date) >= from && dateKey(b.date) < to);
+    },
+    fixedSum(p) { return this.billsIn(p).reduce((t, b) => t + b.amt, 0); },
+    monthSum(p) { return Object.values(this.sums[p] || {}).reduce((a, b) => a + b, 0) + this.fixedSum(p); },
+    termText(s) {
+      const t = termAt(s, this.calMonth), k = Number(t.anchor.slice(5));
+      if (t.every === 1) return '每月 ' + t.day + ' 日';
+      return t.every === 12 ? '每年 ' + k + ' 月 ' + t.day + ' 日' : '每季 ' + [0, 3, 6, 9].map(i => (k - 1 + i) % 12 + 1).sort((a, b) => a - b).join('、') + ' 月 ' + t.day + ' 日';
+    },
+    settleBill(b, amt) {
+      const v = Math.round(num(amt) * 100) / 100;
+      if (amt !== null && !(v > 0)) return this.say('請輸入有效的金額');
+      b.s.done[b.m] = amt === null ? { skip: true, at: Date.now() } : { amt: v, at: Date.now() };
+    },
+
+    // ---- 預算 ----
+    carry(p) {
+      const l = this.led; let sum = 0;
+      if (l.roll) for (let q = l.roll, i = 0; q < p && i < 600; q = shiftMonth(q, 1), i++) { const b = budgetAt(l, q).total; if (b) sum += b - this.monthSum(q); }
+      return sum;
+    },
+    availIn(p) { const b = budgetAt(this.led, p).total; return b ? b + this.carry(p) : 0; },
+    editBudget(l, fn) {
+      let b = l.budgets.find(b => b.from === this.thisMonth);
+      if (!b) { l.budgets.push({ ...copy(budgetAt(l, this.thisMonth)), from: this.thisMonth }); l.budgets.sort((x, y) => x.from < y.from ? -1 : 1); b = l.budgets.find(b => b.from === this.thisMonth); }
+      fn(b);
+    },
+    setBudget(l, e) { const v = Math.max(0, Math.round(num(e.target.value) * 100) / 100); this.editBudget(l, b => { b.total = v; }); e.target.value = v || ''; },
+    setCap(l, c, e) { const v = Math.max(0, Math.round(num(e.target.value) * 100) / 100); this.editBudget(l, b => { if (v) b.cats[c] = v; else delete b.cats[c]; }); e.target.value = v || ''; },
+    capSum(l) { return Object.values(budgetAt(l, this.thisMonth).cats).reduce((a, b) => a + b, 0); },
+    setStart(d) { this.db.startDay = d; this.month = this.thisMonth; },
+
+    // ---- 類別 ----
+    catOk(l, n) { if (n === FIXED) { this.say('「固定支出」已預留給固定支出頁'); return false; } if (l.cats.includes(n)) { this.say('已有同名類別'); return false; } return true; },
+    addCat(l) { const n = this.newCat.trim(); if (n && this.catOk(l, n)) { l.cats.push(n); this.newCat = ''; } },
+    renameCat(l, i, e) {
+      const old = l.cats[i], n = e.target.value.trim();
+      if (!n || n === old || !this.catOk(l, n)) { e.target.value = old; return; }
+      l.cats[i] = n;
+      l.records.forEach(r => { if (r.cat === old) r.cat = n; });
+      l.tpls.forEach(t => { if (t.rec.cat === old) t.rec.cat = n; if (t.name === old) t.name = n; });
+      l.budgets.forEach(b => { if (b.cats[old]) { b.cats[n] = (b.cats[n] || 0) + b.cats[old]; delete b.cats[old]; } });
+      if (l.id === this.db.active) [this.f, this.draft].forEach(f => { if (f && f.cat === old) f.cat = n; });
+    },
+    dropCat(l, i) {
+      const c = l.cats[i]; l.cats.splice(i, 1);
+      if (budgetAt(l, this.thisMonth).cats[c]) this.editBudget(l, b => { delete b.cats[c]; });
+      if (l.id === this.db.active) [this.f, this.draft].forEach(f => { if (f && !f.editing && f.cat === c) f.cat = l.cats[0]; });
+    },
+
+    // ---- 快捷記帳 ----
+    addTpl(r) {
+      const { type, note, cat, cur, total, payer, splits, form } = copy(r);
+      this.led.tpls.push({ id: uid(), name: note || cat, rec: { type, note, cat, cur, total, payer, splits, ...(form ? { form } : {}) } });
+      this.sheet = null; this.$nextTick(() => this.say('已加入快捷記帳，可在首頁使用'));
+    },
+    useTpl(t) { this.fillFrom({ ...copy(t.rec), at: Date.now(), rate: 0, manual: false }, false); },
     toggleSub(s) {
-      const last = s.spans[s.spans.length - 1], m = this.thisMonth;
+      const last = s.spans[s.spans.length - 1], m = this.calMonth;
       if (!last.to) last.to = m; else if (last.to === m) last.to = null; else s.spans.push({ from: m, to: null });
     },
-    editSub(s) { this.sheet = { kind: 'sub', s, name: s ? s.name : '', amt: s ? String(s.amt) : '', day: s ? s.day : 1, err: '' }; },
+    editSub(s) {
+      const t = s ? termAt(s, this.calMonth) : { amt: '', day: new Date(this.now).getDate(), every: 1, anchor: this.calMonth };
+      this.sheet = { kind: 'sub', s, name: s ? s.name : '', amt: String(t.amt), day: t.day, every: t.every, mon: Number(t.anchor.slice(5)), all: false, err: '' };
+    },
     saveSub() {
-      const x = this.sheet, amt = Math.round(num(x.amt) * 100) / 100, day = Math.round(num(x.day));
+      const x = this.sheet, amt = Math.round(num(x.amt) * 100) / 100, day = Math.round(num(x.day)), now = this.calMonth;
       if (!x.name) return x.err = '請輸入名稱';
       if (!(amt > 0)) return x.err = '請輸入有效的金額';
       if (day < 1 || day > 31) return x.err = '付款日須為 1 至 31';
-      if (x.s) Object.assign(x.s, { name: x.name, amt, day }); else this.led.subs.push({ id: uid(), name: x.name, amt, day, spans: [{ from: this.thisMonth, to: null }] });
+      const term = { from: now, amt, day, every: x.every, anchor: x.every === 1 ? now : now.slice(0, 5) + pad2(x.mon) };
+      if (!x.s) this.led.subs.push({ id: uid(), name: x.name, terms: [term], spans: [{ from: now, to: null }], done: {}, ask: now });
+      else {
+        const t = termAt(x.s, now), same = t.amt === amt && t.day === day && t.every === x.every && (x.every === 1 || t.anchor.slice(5) === term.anchor.slice(5));
+        x.s.name = x.name;
+        if (x.all) x.s.terms = [{ ...term, from: x.s.terms[0].from }];
+        else if (!same) x.s.terms = [...x.s.terms.filter(t => t.from < now), term];
+      }
       this.sheet = null;
     },
     removeSub(s) { const led = this.led, home = led.id, i = led.subs.findIndex(x => x.id === s.id); led.subs.splice(i, 1); this.sheet = null; this.say('已刪除固定支出', () => { const l = this.book(home); if (l) l.subs.splice(i, 0, s); }); },
@@ -904,9 +1111,8 @@ else Vue.createApp({
     // ---- 帳簿與成員 ----
     openBook(l) { this.sheet = { kind: 'book', l }; },
     switchBook(l) { if (l.id !== this.db.active) { this.db.active = l.id; this.resetView(); } this.go(0); },
-    newBook() { this.db.ledgers.push(newLedger('新帳簿')); const l = this.db.ledgers[this.db.ledgers.length - 1]; this.switchBook(l); this.go(5); this.openBook(l); },
+    newBook() { this.db.ledgers.push(newLedger('新帳簿', ['我'], '我', this.led.cats)); const l = this.db.ledgers[this.db.ledgers.length - 1]; this.switchBook(l); this.go(5); this.openBook(l); },
     renameBook(l, e) { l.name = e.target.value.trim() || l.name; e.target.value = l.name; },
-    setBudget(l, e) { l.budget = Math.max(0, Math.round(num(e.target.value) * 100) / 100); e.target.value = l.budget || ''; },
     addMember(l) {
       const n = this.newName.trim(); if (!n) return;
       if (l.members.includes(n)) return this.say('已有同名成員');
