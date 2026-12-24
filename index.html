@@ -147,9 +147,28 @@ header .seg button[aria-pressed=true] { background:var(--paper); color:var(--ink
 .pad button { height:42px; height:clamp(34px,4.9dvh,44px); border:1px solid var(--line); border-radius:8px; background:var(--card); font-size:19px; }
 .pad .fn { background:var(--fill); }
 .pad .go { background:var(--navy); border-color:var(--navy); color:#fff; font-size:18px; }
-.book { width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px 10px 18px; margin-bottom:10px; }
-.book.on { background:var(--fill); border-color:var(--ctl); box-shadow:inset 5px 0 var(--accent); }
-.book .pick { flex:1; min-height:56px; text-align:left; }
+/* 帳簿：正在使用的一本攤開，其餘合上放在書架 */
+.spread { --c:#24496b; position:relative; display:grid; grid-template-columns:1fr 1fr; padding:7px; border-radius:9px; background:var(--c); box-shadow:0 8px 16px -8px rgba(25,51,76,.5); perspective:1100px; margin:4px 0 30px; }
+.spread::after { content:''; position:absolute; top:-5px; right:26px; width:16px; height:50px; background:var(--copper); clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%); }
+.leaf { display:flex; flex-direction:column; align-items:flex-start; min-width:0; min-height:214px; padding:16px 14px 14px; text-align:left; background:var(--card); border-radius:4px 0 0 4px; box-shadow:inset -20px 0 18px -16px rgba(25,51,76,.32), inset 3px 0 0 #efe8d9, inset 4px 0 0 var(--line); }
+.leaf + .leaf { border-radius:0 4px 4px 0; box-shadow:inset 20px 0 18px -16px rgba(25,51,76,.32), inset -3px 0 0 #efe8d9, inset -4px 0 0 var(--line); }
+.leaf .name { font-size:20px; font-weight:700; line-height:1.3; margin:8px 0 4px; } .leaf .foot { margin-top:auto; padding-top:10px; }
+.flap { position:absolute; top:0; bottom:0; left:50%; width:50%; border-radius:0 9px 9px 0; background:var(--c); transform-origin:left; backface-visibility:hidden; pointer-events:none; animation:flap .6s ease-in forwards; z-index:1; }
+@keyframes flap { to { transform:rotateY(-180deg); visibility:hidden; } }
+.shelf { display:grid; grid-template-columns:1fr 1fr; gap:26px 18px; margin:14px 0 26px; }
+.shelf > * { position:relative; display:flex; min-width:0; }
+.shelf > *::after { content:''; position:absolute; left:-9px; right:-9px; bottom:-8px; height:8px; background:#d9cbb0; box-shadow:0 3px 4px -2px rgba(25,51,76,.35); }
+.shelf > :last-child:nth-child(odd)::after { right:calc(-100% - 27px); }
+.cover { --c:#24496b; display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0; aspect-ratio:4/5; padding:14px 14px 10px 26px; text-align:left; color:#fff; border-radius:4px 9px 9px 4px;
+  background:linear-gradient(90deg,rgba(0,0,0,.28) 0 11px,rgba(255,255,255,.2) 11px 12px,transparent 12px 15px,rgba(0,0,0,.14) 15px 16px,transparent 16px) var(--c); box-shadow:inset -4px 0 0 rgba(255,255,255,.12), 3px 0 0 -1px #efe8d9, 4px 0 0 -1px var(--ctl); }
+.cover .plate { width:100%; margin-top:10px; padding:7px 9px; border-radius:3px; background:var(--card); color:var(--ink); font-size:17px; font-weight:700; line-height:1.3; }
+.cover .foot { margin-top:auto; padding:8px 24px 0 0; font-size:14px; line-height:1.4; }
+@media (max-width:359px) { .cover { padding-left:22px; } .cover .foot { font-size:13px; } }
+.shelf .cog { position:absolute; right:3px; bottom:3px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:#fff; }
+.cover.blank { align-items:center; justify-content:center; gap:8px; padding:12px; color:var(--ink); font-weight:700; background:none; border:2px dashed var(--ctl); box-shadow:none; }
+.swatches { display:flex; flex-wrap:wrap; gap:8px; } .swatches button { width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:6px; border:1px solid var(--ctl); }
+.swatches .dye { border:0; color:#fff; } .swatches button[aria-pressed=true] { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+@media (prefers-reduced-motion:reduce) { .flap { display:none; } }
 
 footer { position:relative; height:calc(78px + env(safe-area-inset-bottom)); flex:none; display:grid; grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr); gap:10px; padding:8px 12px 0; align-items:start; }
 footer > :not(.handle) { height:62px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.35; color:var(--cream); }
@@ -402,12 +421,21 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
     <!-- 帳簿 -->
     <template v-else-if="tab === 5">
-      <div class="head"><h1>帳簿</h1><span>點選以切換</span></div>
-      <div v-for="l in db.ledgers" :key="l.id" class="book row" :class="{on: l.id === db.active}">
-        <button class="pick" :aria-pressed="l.id === db.active" @click="switchBook(l)"><span class="break" style="font-size:19px;font-weight:700">{{ l.name }}</span><br><span style="font-size:15px">{{ l.records.length }} 項紀錄{{ budgetAt(l, thisMonth).total ? '，預算 ' + hkd(budgetAt(l, thisMonth).total) : '' }}</span></button>
-        <button class="soft" style="flex:none" :aria-label="l.name + '設定'" @click="openBook(l)">設定</button>
+      <div class="head"><h1>帳簿</h1><span>點選書架上的帳簿以切換</span></div>
+      <div class="book spread" :key="led.id" :style="{'--c': dyeOf(led)}">
+        <button class="leaf pick" aria-pressed="true" @click="switchBook(led)"><svg class="ic" :style="{color: dyeOf(led)}" width="28" height="28" viewBox="0 0 24 24"><path :d="markOf(led)"></path></svg><span class="name break">{{ led.name }}</span><span class="mute break">{{ led.members.map(n => tag(n)).join('、') }}</span><span class="foot" style="color:var(--accent);font-weight:700">翻閱紀錄 ›</span></button>
+        <div class="leaf"><span class="mute">{{ W }}支出</span><span class="num break" style="font-size:24px;line-height:1.3">{{ hkd(monthSum(thisMonth)) }}</span><span class="mute" style="margin-top:6px">{{ budgetAt(led, thisMonth).total ? '預算 ' + hkd(avail) : '未設定預算' }}</span><span class="mute">共 {{ led.records.length }} 項紀錄</span>
+          <span class="foot" style="width:100%"><button class="soft" style="width:100%" :aria-label="led.name + '設定'" @click="openBook(led)">設定</button></span></div>
+        <i class="flap"></i>
       </div>
-      <button class="pill" style="width:100%;height:52px;border-style:dashed" @click="newBook">新增帳簿</button>
+      <h2>書架</h2>
+      <div class="shelf">
+        <div v-for="l in db.ledgers.filter(l => l.id !== db.active)" :key="l.id" class="book">
+          <button class="cover pick" :style="{'--c': dyeOf(l)}" aria-pressed="false" @click="switchBook(l)"><svg class="ic" width="26" height="26" viewBox="0 0 24 24"><path :d="markOf(l)"></path></svg><span class="plate break">{{ l.name }}</span><span class="foot">{{ l.records.length }} 項紀錄<template v-if="budgetAt(l, thisMonth).total"><br>預算 {{ hkd(budgetAt(l, thisMonth).total) }}</template></span></button>
+          <button class="cog" :aria-label="l.name + '設定'" @click="openBook(l)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path :d="tabs[6].icon"></path></svg></button>
+        </div>
+        <div><button class="cover blank" @click="newBook"><svg class="ic" width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>新增帳簿</button></div>
+      </div>
       <button class="pill" style="width:100%;margin-top:14px" @click="toggleSet">收入、預算週期和備份設定</button>
     </template>
 
@@ -736,6 +764,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-else-if="sheet.kind === 'book'">
         <h3>帳簿設定</h3>
         <label for="bn">名稱</label><input id="bn" class="field" :value="sheet.l.name" maxlength="16" @change="renameBook(sheet.l, $event)">
+        <div class="lab">封面顏色</div><div class="swatches"><button v-for="(d, i) in DYES" :key="i" class="dye" :style="{background: d[1]}" :aria-label="d[0]" :aria-pressed="dyeOf(sheet.l) === d[1]" @click="sheet.l.dye = i"><svg v-if="dyeOf(sheet.l) === d[1]" class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"></path></svg></button></div>
+        <div class="lab">封面圖案</div><div class="swatches"><button v-for="(m, i) in MARKS" :key="i" :aria-label="m[0]" :aria-pressed="markOf(sheet.l) === m[1]" @click="sheet.l.mark = i"><svg class="ic" width="24" height="24" viewBox="0 0 24 24"><path :d="m[1]"></path></svg></button></div>
         <label for="bb">每期總預算（HKD）</label><input id="bb" class="field num" inputmode="decimal" :value="budgetAt(sheet.l, thisMonth).total || ''" placeholder="不設預算" @change="setBudget(sheet.l, $event)">
         <p class="mute" style="margin:4px 0 0">由{{ W }}起生效，過往的預算不變。</p>
         <div class="lab">餘額撥入下期</div><div class="chips"><button :aria-pressed="!sheet.l.roll" @click="sheet.l.roll = null">不撥入</button><button :aria-pressed="!!sheet.l.roll" @click="sheet.l.roll = sheet.l.roll || thisMonth">撥入下期</button></div>
@@ -794,6 +824,18 @@ const TABS = [
   { name: '帳簿', icon: 'M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14' },
   { name: '設定', icon: 'M10.4 5.5L10.6 2.9L13.4 2.9L13.6 5.5L15.5 6.3L17.5 4.6L19.4 6.5L17.7 8.5L18.5 10.4L21.1 10.6L21.1 13.4L18.5 13.6L17.7 15.5L19.4 17.5L17.5 19.4L15.5 17.7L13.6 18.5L13.4 21.1L10.6 21.1L10.4 18.5L8.5 17.7L6.5 19.4L4.6 17.5L6.3 15.5L5.5 13.6L2.9 13.4L2.9 10.6L5.5 10.4L6.3 8.5L4.6 6.5L6.5 4.6L8.5 6.3zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0' }
 ];
+
+// 帳簿封面的顏色和圖案；帳簿只儲存編號（dye、mark）
+const DYES = [['深藍', '#24496b'], ['古銅', '#95572e'], ['松綠', '#3f6350'], ['灰藍', '#55707f'], ['橄欖', '#74682f'], ['炭灰', '#4a4e55']];
+const MARKS = [
+  ['錢幣', 'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M15 9c-1-1.5-6-1.5-6 .8c0 2.6 6 1.7 6 4.4c0 2.3-5 2.3-6 .6M12 6v12'],
+  ['飛機', 'M12 3c1 0 1.5 1.5 1.5 3v4l7.5 5v2l-7.5-2.5V19l2 1.5V22L12 21l-3.5 1v-1.5l2-1.5v-4.5L3 17v-2l7.5-5V6c0-1.5.5-3 1.5-3z'],
+  ['房屋', 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6'],
+  ['餐具', 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1.5-4 5-3.5 10H17'],
+  ['心形', 'M12 20C5 15 3 12 3 8.5a4.5 4.5 0 0 1 9-1a4.5 4.5 0 0 1 9 1C21 12 19 15 12 20z'],
+  ['購物袋', 'M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4']
+];
+const pick6 = v => Number.isInteger(v) && v >= 0 && v < 6 ? v : undefined;
 
 const DIGITS = { HKD: 2, JPY: 0, KRW: 0, TWD: 0 };                    // 各貨幣的小數位
 
@@ -1064,7 +1106,7 @@ function readBackup(text) {
     if (file.version === 1) l = upgradeLedger(l);
     const members = [...new Set(arr(l.members).map(m => str(m)))];
     const out = {
-      id: str(l.id), name: str(l.name), members, me: members.includes(l.me) ? l.me : null, cur: cur(l.cur), settleCur: cur(l.settleCur),
+      id: str(l.id), name: str(l.name), members, me: members.includes(l.me) ? l.me : null, cur: cur(l.cur), settleCur: cur(l.settleCur), dye: pick6(l.dye), mark: pick6(l.mark),
       lock: l.lock ? { cur: cur(l.lock.cur), rate: plus(l.lock.rate) } : null,
       cats: [...new Set(arr(l.cats).map(c => str(c, 12)))], roll: l.roll ? mon(l.roll) : null,
       budgets: arr(l.budgets).map(b => ({ from: mon(b.from), total: Math.max(0, fin(b.total)), cats: map(b.cats, plus) })),
@@ -1113,6 +1155,7 @@ else Vue.createApp({
     const db = load();
     const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
     db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || [];
+    db.ledgers.forEach((l, i) => { if (pick6(l.dye) === undefined) l.dye = i % 6; });
     const known = db.ledgers.find(l => l.me && l.me !== '我');
     return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
   },
@@ -1122,7 +1165,7 @@ else Vue.createApp({
       HOWS: ['平均分', '按份數', '各人金額', '逐項'],
       TIPS: ['點選姓名可剔除成員', '小童可按半份計算', '逐一輸入各人的金額', '輸入每項金額，再選擇分攤者'],
       KEYS: ['C', '+10%', '⌫', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '.', '0', '00', '記帳'],
-      KEYNAMES: { C: '清除', '+10%': '加一服務費', '⌫': '刪除一個數字', '÷': '除', '×': '乘', '-': '減', '+': '加', '.': '小數點' } });
+      DYES, MARKS, KEYNAMES: { C: '清除', '+10%': '加一服務費', '⌫': '刪除一個數字', '÷': '除', '×': '乘', '-': '減', '+': '加', '.': '小數點' } });
   },
   mounted() {
     this.fit(); addEventListener('resize', this.fit);
@@ -2094,11 +2137,13 @@ else Vue.createApp({
     copyFriend(x) { return this.copyText([this.db.myName + ' 和 ' + x.name + ' 的未清款項', ...x.open.map(o => (o.l ? o.l.name : '借貸') + '：' + (o.v > 0 ? x.name + ' 還給 ' + this.db.myName : this.db.myName + ' 還給 ' + x.name) + ' ' + money(Math.abs(o.v), o.cur))]); },
 
     // ---- 帳簿與成員 ----
+    dyeOf(l) { return DYES[pick6(l.dye) ?? this.db.ledgers.indexOf(l) % 6][1]; },
+    markOf: l => MARKS[pick6(l.mark) || 0][1],
     openBook(l) { this.sheet = { kind: 'book', l }; },
     // 由統計頁查看其中一本帳簿，保留正在查看的月份
     seeBook(l) { const m = this.month; if (l.id !== this.db.active) { this.db.active = l.id; this.resetView(); } this.db.allBooks = false; this.month = m; },
     switchBook(l) { if (l.id !== this.db.active) { this.db.active = l.id; this.resetView(); } this.go(0); },
-    newBook() { this.db.ledgers.push(newLedger('新帳簿', [this.db.myName], this.db.myName, this.led.cats)); const l = this.db.ledgers[this.db.ledgers.length - 1]; this.switchBook(l); this.go(5); this.openBook(l); },
+    newBook() { this.db.ledgers.push(newLedger('新帳簿', [this.db.myName], this.db.myName, this.led.cats)); const l = this.db.ledgers[this.db.ledgers.length - 1], used = DYES.map((d, i) => this.db.ledgers.filter(x => x.dye === i).length); l.dye = used.indexOf(Math.min(...used)); this.switchBook(l); this.go(5); this.openBook(l); },
     renameBook(l, e) { l.name = e.target.value.trim() || l.name; e.target.value = l.name; },
     addMember(l, pick) {
       const typed = (pick || this.newName).trim(); if (!typed) return;

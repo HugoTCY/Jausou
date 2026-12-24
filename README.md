@@ -32,6 +32,7 @@ Income, wallets, credit cards, savings goals and loans are **off by default**. T
 
 ### Splitting bills
 - **Four ways to split:** equally, by shares (half shares for children), by each person's amount with the remainder shown as you go, or item by item.
+- **Books that look like books:** the current one lies open and the rest stand on a shelf, each with its own cover colour and symbol.
 - **Your name:** the app asks for it once and marks you as 「你」 in every bill, so you are never confused with a friend.
 - **Friends:** one list across all books, with what each friend owes you or you owe them, the bills, repayments and loans you shared, and one-tap adding to a new bill.
 - **Settlement:** works out the fewest transfers needed to clear all debts. Record full or partial repayments, and copy the result as text.
