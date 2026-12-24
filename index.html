@@ -72,15 +72,23 @@ header .seg { flex:1; margin:0; }
 header { position:relative; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 20px; color:#fff; }
 header b { font-weight:700; font-size:30px; line-height:44px; flex:none; }
 .pill { min-height:44px; padding:0 14px; border:1px solid var(--ctl); border-radius:22px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-header .pill, header .seg { border-color:var(--hedge); }
+header .seg { border-color:var(--hedge); flex:1 0 auto; } header .seg button { min-width:56px; white-space:nowrap; }
 main { position:relative; flex:1; overflow-y:auto; padding:16px 20px 20px; background:var(--paper); -webkit-overflow-scrolling:touch; }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--mute); }
 .head h1, .head h2 { flex:none; color:var(--ink); }
 .date { border:2px solid var(--accent); border-radius:6px; padding:3px 10px; color:var(--accent); font-weight:700; font-size:16px; line-height:1.3; transform:rotate(-4deg); }
-header b + .pill { margin-left:auto; }
-header .gear { margin-left:-8px; }
-.gear { flex:none; width:44px; padding:0; display:flex; align-items:center; justify-content:center; }
-.gear[aria-pressed=true] { background:var(--paper); border-color:var(--paper); color:var(--ink); }
+/* 右上角：帳簿和設定合成一組 */
+.dock { display:flex; min-width:0; border-radius:22px; background:#2b4763; overflow:hidden; }
+.dock button { display:flex; align-items:center; justify-content:center; min-height:44px; }
+.dock .pill { gap:7px; min-width:0; padding:0 14px; border:0; border-radius:0; }
+.dock .pill span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.dock .pill .ic { flex:none; } .dock .more { margin:0 -4px 0 -2px; opacity:.7; }
+.dock .gear { position:relative; flex:none; width:50px; padding-right:2px; }
+.dock .gear::before { content:''; position:absolute; left:0; top:12px; bottom:12px; width:1px; background:var(--hedge); }
+.dock .on, .dock .gear[aria-pressed=true] { background:var(--cream); color:var(--ink); }
+.dock .on + .gear::before, .dock .gear[aria-pressed=true]::before { display:none; }
+@media (max-width:359px) { .lone .ic { display:none; } }
+.dock button:focus-visible { outline-offset:-4px; border-radius:22px; }
 .head .row .pill { flex:none; width:44px; padding:0; }
 .card { padding:4px 0; }
 h2 + .card { border-top:1px solid var(--line); }
@@ -178,8 +186,10 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   <header :inert="covered">
     <div v-if="tab === 1" class="seg"><template v-if="!(f.editing && f.type === 'in')"><button :aria-pressed="f.type === 'self'" @click="setType('self')">個人</button><button :aria-pressed="f.type === 'split'" @click="setType('split')">分帳</button></template><button v-if="f.type === 'in' || (db.money && !f.editing)" :aria-pressed="f.type === 'in'" @click="setType('in')">收入</button></div>
     <b v-else>找數</b>
-    <button class="pill" :aria-label="'帳簿：' + led.name" @click="go(5)"><template v-if="tab !== 1">帳簿：</template>{{ led.name }}</button>
-    <button v-if="tab !== 1" class="pill gear" aria-label="設定頁" :aria-pressed="tab === 6" @click="toggleSet"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><path :d="tabs[6].icon"></path></svg></button>
+    <div class="dock" :class="{lone: tab === 1}">
+      <button class="pill" :class="{on: tab === 5}" :aria-label="'帳簿：' + led.name" @click="go(5)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path :d="tabs[5].icon"></path></svg><span>{{ led.name }}</span><svg v-if="tab !== 1" class="ic more" width="14" height="14" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></button>
+      <button v-if="tab !== 1" class="gear" aria-label="設定頁" :aria-pressed="tab === 6" @click="toggleSet"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><path :d="tabs[6].icon"></path></svg></button>
+    </div>
   </header>
 
   <main ref="main" :inert="covered">
@@ -782,7 +792,7 @@ const TABS = [
   { name: '統計', icon: 'M5 20v-7M12 20V4M19 20V10' },
   { name: '固定', icon: 'M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5' },
   { name: '帳簿', icon: 'M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14' },
-  { name: '設定', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4' }
+  { name: '設定', icon: 'M10.4 5.5L10.6 2.9L13.4 2.9L13.6 5.5L15.5 6.3L17.5 4.6L19.4 6.5L17.7 8.5L18.5 10.4L21.1 10.6L21.1 13.4L18.5 13.6L17.7 15.5L19.4 17.5L17.5 19.4L15.5 17.7L13.6 18.5L13.4 21.1L10.6 21.1L10.4 18.5L8.5 17.7L6.5 19.4L4.6 17.5L6.3 15.5L5.5 13.6L2.9 13.4L2.9 10.6L5.5 10.4L6.3 8.5L4.6 6.5L6.5 4.6L8.5 6.3zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0' }
 ];
 
 const DIGITS = { HKD: 2, JPY: 0, KRW: 0, TWD: 0 };                    // 各貨幣的小數位
