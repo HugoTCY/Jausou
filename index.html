@@ -75,6 +75,10 @@ header b { font-size:32px; line-height:44px; font-weight:900; flex:none; }
 main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webkit-overflow-scrolling:touch; }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--on-navy); }
 .head h1 { flex:none; }
+header b + .pill { margin-left:auto; }
+header .gear { margin-left:-8px; }
+.gear { flex:none; width:44px; padding:0; display:flex; align-items:center; justify-content:center; }
+.gear[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
 .head .row .pill { flex:none; width:44px; padding:0; }
 .card { background:var(--card); border-radius:14px; padding:4px 16px; }
 .card + .card { margin-top:14px; }
@@ -87,6 +91,10 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .hero { background:var(--card); border-radius:18px; overflow:hidden; margin-bottom:14px; }
 .hero > div { padding:13px 18px 15px; }
 .hero .budget { background:var(--sky); }
+/* 切換帳簿範圍時，保持這個方框的高度不變 */
+.hold { position:relative; }
+.hold .off { visibility:hidden; }
+.hold > span { position:absolute; inset:0; display:flex; align-items:center; }
 
 .seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:1px solid var(--edge); border-radius:12px; overflow:hidden; margin-bottom:10px; }
 .tabs { font-size:15px; }
@@ -121,6 +129,8 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .add { width:100%; min-height:44px; color:var(--pink); font-weight:700; }
 .cta { min-height:48px; padding:0 18px; border-radius:12px; background:var(--pink); color:#fff; font-weight:700; }
 .soft { min-height:44px; padding:0 14px; border-radius:12px; border:1px solid #8db4d1; background:transparent; font-weight:500; }
+.slim { position:relative; min-height:30px; margin:-6px 0; padding:0 11px; font-size:14px; border-color:var(--ink); }
+.slim::after { content:''; position:absolute; inset:-8px; }
 .soft[aria-pressed=true] { background:var(--sky); border-color:var(--sky); }
 .warn { color:#a3154f; }
 .pad { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px 20px 0; }
@@ -165,11 +175,12 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <div v-if="tab === 1" class="seg"><template v-if="!(f.editing && f.type === 'in')"><button :aria-pressed="f.type === 'self'" @click="setType('self')">個人</button><button :aria-pressed="f.type === 'split'" @click="setType('split')">分帳</button></template><button v-if="f.type === 'in' || (db.money && !f.editing)" :aria-pressed="f.type === 'in'" @click="setType('in')">收入</button></div>
     <b v-else>找數</b>
     <button class="pill" :aria-label="'帳簿：' + led.name" @click="go(5)"><template v-if="tab !== 1">帳簿：</template>{{ led.name }}</button>
+    <button v-if="tab !== 1" class="pill gear" aria-label="設定頁" :aria-pressed="tab === 6" @click="toggleSet"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><path :d="tabs[6].icon"></path></svg></button>
   </header>
 
   <main ref="main" :inert="covered">
     <!-- 尚未知道使用者是哪位成員 -->
-    <div v-if="!led.me && tab !== 1 && tab !== 5" class="card" style="padding:14px 16px;margin-bottom:14px">
+    <div v-if="!led.me && tab !== 1 && tab < 5" class="card" style="padding:14px 16px;margin-bottom:14px">
       <b>你是哪一位？</b>
       <div class="mute">選擇後，才能計算你的支出和份額。</div>
       <div class="chips"><button v-for="n in led.members" :key="n" @click="led.me = n">{{ n }}</button>
@@ -183,11 +194,11 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="hero">
         <div><div class="mute">今日支出</div><div class="big num">{{ hkd(todaySpent) }}</div></div>
         <div class="budget">
-          <div class="row"><b>{{ W }}{{ db.money ? '支出' : '' }} {{ hkd(viewSum(thisMonth)) }}</b><template v-if="all"></template><b v-else-if="budgetAt(led, thisMonth).total">預算 {{ hkd(avail) }}</b><button v-else class="soft" style="border-color:var(--ink)" @click="openBook(led)">設定預算</button></div>
-          <template v-if="!all && budgetAt(led, thisMonth).total"><div class="track"><i :style="{width: (avail > 0 ? Math.min(100, monthSum(thisMonth) / avail * 100) : 100) + '%'}"></i></div>
+          <div class="row"><b>{{ W }}{{ db.money ? '支出' : '' }} {{ hkd(viewSum(thisMonth)) }}</b><template v-if="all"></template><b v-else-if="budgetAt(led, thisMonth).total">預算 {{ hkd(avail) }}</b><button v-else class="soft slim" @click="openBook(led)">設定預算</button></div>
+          <div v-if="budgetAt(led, thisMonth).total" class="hold"><div :class="{off: all}"><div class="track"><i :style="{width: (avail > 0 ? Math.min(100, monthSum(thisMonth) / avail * 100) : 100) + '%'}"></i></div>
           <div class="row"><span>{{ leftText }}</span><span>{{ perDayText }}</span></div>
-          <div v-if="fixedSum(thisMonth)" style="font-size:14px;margin-top:4px">已扣除{{ W }}所有固定支出 {{ hkd(fixedSum(thisMonth)) }}</div></template>
-          <div v-if="db.money && whole" class="row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--edge)"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></div>
+          <div v-if="fixedSum(thisMonth)" style="font-size:14px;margin-top:4px">已扣除{{ W }}所有固定支出 {{ hkd(fixedSum(thisMonth)) }}</div></div><span v-if="all">預算按帳簿計算，切換到目前帳簿查看</span></div>
+          <div v-if="db.money" class="row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--edge)"><template v-if="whole"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></template><span v-else>收入請到全部帳簿查看</span></div>
         </div>
       </div>
       <button class="main-add" @click="go(1)">＋ 記帳</button>
@@ -357,13 +368,27 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     </template>
 
     <!-- 帳簿 -->
-    <template v-else>
+    <template v-else-if="tab === 5">
       <div class="head"><h1>帳簿</h1><span>點選以切換</span></div>
       <div v-for="l in db.ledgers" :key="l.id" class="book row" :class="{on: l.id === db.active}">
         <button class="pick" :aria-pressed="l.id === db.active" @click="switchBook(l)"><span class="break" style="font-size:21px;font-weight:900">{{ l.name }}</span><br><span style="font-size:15px">{{ l.records.length }} 項紀錄{{ budgetAt(l, thisMonth).total ? '，預算 ' + hkd(budgetAt(l, thisMonth).total) : '' }}</span></button>
         <button class="soft" style="border-color:var(--ink)" :aria-label="l.name + '設定'" @click="openBook(l)">設定</button>
       </div>
       <button class="pill" style="width:100%;height:52px;border-style:dashed" @click="newBook">新增帳簿</button>
+      <button class="pill" style="width:100%;margin-top:14px" @click="toggleSet">收入、預算週期和備份設定</button>
+    </template>
+
+    <!-- 設定 -->
+    <template v-else>
+      <div class="head"><h1>設定</h1><button class="pill" @click="toggleSet">返回</button></div>
+      <template v-if="shared.length">
+        <h2>你的身分</h2>
+        <div class="card"><div v-for="l in shared" :key="l.id" class="line"><b class="break">{{ l.name }}</b>
+          <div class="chips" style="margin-top:8px" role="group" :aria-label="l.name + '：你是哪一位'"><button v-for="n in l.members" :key="n" :aria-pressed="l.me === n" @click="l.me = n">{{ n }}</button></div>
+          <p v-if="!l.me" class="mute" style="margin:8px 0 0">請選擇你的名字，才能計算你的支出和份額。</p></div></div>
+      </template>
+      <h2>預算和類別</h2>
+      <div class="card"><div v-for="l in db.ledgers" :key="l.id" class="row line"><span class="break"><b>{{ l.name }}</b><br><span class="mute">{{ budgetAt(l, thisMonth).total ? '每期預算 ' + hkd(budgetAt(l, thisMonth).total) : '未設定預算' }}</span></span><button class="soft" style="flex:none" :aria-label="'修改' + l.name + '的預算和類別'" @click="openBook(l)">修改</button></div></div>
       <h2>收入和錢包</h2>
       <div class="card" style="padding:14px 16px">
         <div class="row"><b>收入、錢包和信用卡</b><button class="soft" :aria-pressed="db.money" @click="toggleMoney">{{ db.money ? '已啟用' : '啟用' }}</button></div>
@@ -696,7 +721,8 @@ const TABS = [
   { name: '結算', icon: 'M4 9h15l-4-4M20 15H5l4 4' },
   { name: '統計', icon: 'M5 20v-7M12 20V4M19 20V10' },
   { name: '固定', icon: 'M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5' },
-  { name: '帳簿', icon: 'M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14' }
+  { name: '帳簿', icon: 'M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14' },
+  { name: '設定', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4' }
 ];
 
 const DIGITS = { HKD: 2, JPY: 0, KRW: 0, TWD: 0 };                    // 各貨幣的小數位
@@ -998,7 +1024,7 @@ else Vue.createApp({
     const db = load();
     const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
     db.active = led.id;
-    return { db, tab: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: false, newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
+    return { db, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: false, newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
@@ -1131,6 +1157,7 @@ else Vue.createApp({
     todaySpent() { return this.spentOn(dateKey(this.now)); },
     tabs() { return this.db.money ? TABS.map((t, i) => i === 4 ? { name: '資產', icon: 'M4 8h16v11H4zM4 8l12-4v4M15 13.5h5' } : t) : TABS; },
     all() { return this.db.allBooks && this.db.ledgers.length > 1; },
+    shared() { return this.db.ledgers.filter(l => l.members.length > 1); },
     whole() { return this.all || this.db.ledgers.length === 1; },
     books() { return this.all ? this.db.ledgers : [this.led]; },
     homes() { const o = new Map(); this.db.ledgers.forEach(l => l.records.forEach(r => o.set(r.id, l))); return o; },
@@ -1264,7 +1291,7 @@ else Vue.createApp({
 
     // ---- 轉盤 ----
     slots() {
-      return this.tabs.map((t, i) => {
+      return this.tabs.slice(0, 6).map((t, i) => {
         let o = ((i - this.pos) % 6 + 6) % 6; if (o > 3) o -= 6;
         const a = Math.abs(o), c = Math.max(0, 1 - a), th = o * 40 * Math.PI / 180;
         return { ...t, i, near: a < .5, style: { transform: `translate(${Math.sin(th) * 152}px,${(1 - Math.cos(th)) * 152}px) rotate(${-5 * c}deg) scale(${1 + .3 * c})`, zIndex: 10 - Math.round(a * 3), opacity: a > 2.4 ? 0 : 1, visibility: a > 2.6 ? 'hidden' : 'visible' } };
@@ -1907,9 +1934,12 @@ else Vue.createApp({
     // ---- 轉盤 ----
     go(i) { const n = Math.round(this.pos); let d = ((i - n) % 6 + 6) % 6; if (d > 3) d -= 6; this.pos = n + d; this.show(i); },
     show(i) { if (i !== this.tab) { this.tab = i; this.$nextTick(() => this.$refs.main.scrollTop = 0); } },
+    // 設定頁不在轉盤上，轉盤停留在之前的一格
+    slotNow() { return this.tab < 6 ? this.tab : (Math.round(this.pos) % 6 + 6) % 6; },
+    toggleSet() { if (this.tab === 6) this.go(this.back); else { this.back = this.tab; this.show(6); } },
     openWheel() { this.hy = null; this.toast = null; this.wheel = true; this.$nextTick(() => this.focusSlot()); },
     closeWheel() { this.wheel = false; this.$nextTick(() => this.$refs.handle.focus({ preventScroll: true })); },
-    focusSlot() { const b = this.$refs.wheel && this.$refs.wheel.querySelector('[data-i="' + this.tab + '"]'); if (b) b.focus({ preventScroll: true }); },
+    focusSlot() { const b = this.$refs.wheel && this.$refs.wheel.querySelector('[data-i="' + this.slotNow() + '"]'); if (b) b.focus({ preventScroll: true }); },
     pullUp(e) { if (this.hy !== null && this.hy - e.clientY > 12) this.openWheel(); },
     pick(i) { if (this.moved) return; this.go(i); clearTimeout(this.ct); this.ct = setTimeout(this.closeWheel, 260); },
     wDown(e) { clearTimeout(this.ct); this.start = { x: e.clientX, pos: this.pos }; this.moved = false; },
@@ -1926,7 +1956,7 @@ else Vue.createApp({
       this.dragging = false; this.pos = Math.round(this.pos); this.show((this.pos % 6 + 6) % 6);
       setTimeout(() => { this.moved = false; }, 0);
     },
-    wKey(e) { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); this.go((this.tab + d + 6) % 6); this.$nextTick(this.focusSlot); } }
+    wKey(e) { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); this.go((this.slotNow() + d + 6) % 6); this.$nextTick(this.focusSlot); } }
   }
 }).mount('#app');
 </script>

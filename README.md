@@ -15,7 +15,9 @@ Tap the round button at the bottom, or drag it upwards, to open the wheel and sw
 | 結算 Settle | Who owes whom, repayments, and a report for the book |
 | 統計 Statistics | Categories, calendar, six-month trend and summary |
 | 固定 Fixed, or 資產 Assets | Fixed expenses, plus wallets, cards, goals and loans once they are turned on |
-| 帳簿 Books | Books, members, budgets, backup and settings |
+| 帳簿 Books | Switch, add and edit books |
+
+The settings button at the top right opens 設定 Settings: who you are in each shared book, budgets and categories, income and wallets, the budget period, and backup.
 
 Income, wallets, credit cards, savings goals and loans are **off by default**. Turn them on in 帳簿 under 收入和錢包, and 固定 becomes 資產.
 
