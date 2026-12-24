@@ -98,7 +98,12 @@ h2 + .card { border-top:1px solid var(--line); }
 .line { padding:12px 0; border-bottom:1px solid var(--line); }
 .note .line:last-child, .sheet .line:last-child { border-bottom:0; }
 .big { font-size:58px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; }
-.perbook { display:block; width:100%; min-height:44px; padding:8px 0; text-align:left; } .perbook .bar { display:block; background:var(--navy); }
+.perbook { display:block; width:100%; min-height:44px; padding:8px 0; text-align:left; } .perbook .bar { display:block; }
+/* 趨勢頁的各帳簿小圖：月份和上方的大圖對齊，全部使用相同比例 */
+.mini { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); height:52px; margin-top:6px; border-bottom:1px solid var(--ctl); }
+.mini > span { display:flex; align-items:flex-end; justify-content:center; border-radius:6px 6px 0 0; } .mini > .now { background:var(--fill); }
+.mini i { width:16px; border-radius:3px 3px 0 0; }
+.dot { display:inline-block; vertical-align:-4px; margin-right:6px; }
 .bar { height:8px; border-radius:4px; background:var(--copper); margin-top:5px; }
 .track { height:8px; border-radius:4px; background:var(--fill); overflow:hidden; margin:10px 0 8px; }
 .track i { display:block; height:100%; background:var(--copper); }
@@ -349,11 +354,11 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-if="view === 0">
       <template v-if="all && bookSums.length">
         <h2>按帳簿</h2>
-        <div class="card" style="padding:6px 0"><component :is="b.l ? 'button' : 'div'" v-for="b in bookSums" :key="b.id" class="perbook" @click="b.l && seeBook(b.l)"><span class="row"><span class="break" style="font-size:17px">{{ b.name }}</span><span style="flex:none"><span v-if="b.pct" class="mute">{{ b.pct }}　</span><span class="num">{{ hkd(b.v) }}</span></span></span><span class="bar" :style="{width: b.w + '%'}"></span></component>
+        <div class="card" style="padding:6px 0"><component :is="b.l ? 'button' : 'div'" v-for="b in bookSums" :key="b.id" class="perbook" @click="b.l && seeBook(b.l)"><span class="row"><span class="break" style="font-size:17px">{{ b.name }}</span><span style="flex:none"><span v-if="b.pct" class="mute">{{ b.pct }}　</span><span class="num">{{ hkd(b.v) }}</span></span></span><span class="bar" :style="{width: b.w + '%', background: inkOf(b.l)}"></span></component>
           <p class="mute" style="margin:6px 0 0">點選帳簿可查看該帳簿的類別。沒有支出的帳簿不會顯示。</p></div>
         <h2>按類別</h2>
       </template>
-      <div class="card" style="padding:10px 0"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / (catSums[0].v || 1) * 100) + '%'}"></div><div v-if="c.cap" class="mute" :class="{warn: c.v > c.cap}" style="margin-top:3px">預算 {{ hkd(c.cap) }}，{{ gapText(c.cap - c.v) }}</div></div><p v-if="!catSums.length">{{ db.startDay === 1 ? '這個月' : '這一期' }}沒有支出。</p></div>
+      <div class="card" style="padding:10px 0"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / (catSums[0].v || 1) * 100) + '%', background: all ? '#8c8372' : ''}"></div><div v-if="c.cap" class="mute" :class="{warn: c.v > c.cap}" style="margin-top:3px">預算 {{ hkd(c.cap) }}，{{ gapText(c.cap - c.v) }}</div></div><p v-if="!catSums.length">{{ db.startDay === 1 ? '這個月' : '這一期' }}沒有支出。</p></div>
         <div class="card" style="padding:12px 0"><b>與{{ versus.word }}比較</b><p style="margin:4px 0">{{ versusText }}</p>
           <template v-if="versus.has"><div v-for="x in versus.rows.slice(0, 5)" :key="x.name" class="row line"><span class="break">{{ x.name }}</span><span class="num">{{ x.d > 0 ? '多 ' : '少 ' }}{{ hkd(Math.abs(x.d)) }}</span></div></template></div>
       </template>
@@ -371,6 +376,11 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
           <div class="cols"><button v-for="x in trend.list" :key="x.p" :aria-pressed="picked.p === x.p" :aria-label="monthText(x.p) + '，支出 ' + hkd(x.out) + (db.money && whole ? '，收入 ' + hkd(x.in) : '')" @click="pickP = x.p"><span class="plot"><i class="o" :style="{height: Math.max(0, x.out) / trend.max * 100 + '%'}"></i><i v-if="db.money && whole" class="n" :style="{height: x.in / trend.max * 100 + '%'}"></i></span>{{ Number(x.p.slice(5)) }}月</button></div>
           <div v-if="db.money && whole" class="key" style="margin-top:8px"><span><i class="sq"></i>支出</span><span><i class="sq n"></i>收入</span></div>
           <p v-if="trend.n" class="mute" style="margin:8px 0 0">已完結的 {{ trend.n }} {{ db.startDay === 1 ? '個月' : '期' }}，平均支出 {{ hkd(Math.round(trend.avg)) }}</p></div>
+        <template v-if="all && bookTrend.length"><h2>按帳簿</h2>
+        <div class="card" style="padding:6px 0"><component :is="b.l ? 'button' : 'div'" v-for="b in bookTrend" :key="b.id" class="perbook" :aria-label="b.name + '，' + b.list.map(x => monthText(x.p) + hkd(x.v)).join('，')" @click="b.l && seeBook(b.l)"><span class="row"><span class="break" style="font-size:17px"><svg v-if="b.l" class="ic dot" style="display:inline-block" :style="{color: inkOf(b.l)}" width="20" height="20" viewBox="0 0 24 24"><path :d="markOf(b.l)"></path></svg>{{ b.name }}</span><span class="num" style="flex:none">{{ hkd(b.list.find(x => x.p === picked.p).v) }}</span></span>
+            <span class="mini" aria-hidden="true"><span v-for="x in b.list" :key="x.p" :class="{now: x.p === picked.p}"><i :style="{height: x.h + '%', background: inkOf(b.l)}"></i></span></span></component>
+          <p class="mute" style="margin:6px 0 0">金額為{{ monthText(picked.p) }}的支出，點選上方的月份可更改。各帳簿使用相同比例，點選可查看該帳簿的趨勢。</p></div>
+        <h2>每{{ db.startDay === 1 ? '月' : '期' }}合計</h2></template>
         <div class="card"><div v-for="x in [...trend.list].reverse()" :key="x.p" class="line"><div class="row"><b>{{ monthText(x.p) }}</b><span>支出 <span class="num">{{ hkd(x.out) }}</span></span></div><div v-if="db.money && whole" class="row mute"><span>收入 {{ hkd(x.in) }}</span><span>淨結餘 {{ hkd(x.in - x.out) }}</span></div></div></div>
       </template>
 
@@ -1343,6 +1353,14 @@ else Vue.createApp({
       const max = Math.max(1, ...list.map(x => Math.max(x.out, x.in))), first = list.findIndex(x => x.out || x.in), done = first < 0 ? [] : list.slice(first, 5);
       return { list, max, avg: done.length ? done.reduce((t, x) => t + x.out, 0) / done.length : 0, n: done.length };
     },
+    // 全部帳簿：各帳簿最近六期的支出，沒有支出的帳簿不列出
+    bookTrend() {
+      const ps = this.trend.list.map(x => x.p), row = (id, l, name, f) => ({ id, l, name, list: ps.map(p => ({ p, v: f(p) })) });
+      const rows = [...this.db.ledgers.map(l => row(l.id, l, l.name, p => this.monthSum(p, l))), row('', null, '未歸入帳簿', p => Object.values(this.sumsBy[''][p] || {}).reduce((a, b) => a + b, 0))].filter(b => b.list.some(x => Math.abs(x.v) > 0.004));
+      const max = Math.max(1, ...rows.flatMap(b => b.list.map(x => x.v))), sum = b => b.list.reduce((t, x) => t + x.v, 0);
+      rows.forEach(b => b.list.forEach(x => { x.h = x.v > 0 ? Math.max(4, x.v / max * 92) : 0; }));
+      return rows.sort((a, b) => sum(b) - sum(a));
+    },
     picked() { return this.trend.list.find(x => x.p === this.pickP) || this.trend.list[5]; },
     // 與上期比較：進行中的一期只比較相同日數，已完結的比較整期
     versus() {
@@ -2138,6 +2156,7 @@ else Vue.createApp({
 
     // ---- 帳簿與成員 ----
     dyeOf(l) { return DYES[pick6(l.dye) ?? this.db.ledgers.indexOf(l) % 6][1]; },
+    inkOf(l) { return l ? this.dyeOf(l) : '#8c8372'; },
     markOf: l => MARKS[pick6(l.mark) || 0][1],
     openBook(l) { this.sheet = { kind: 'book', l }; },
     // 由統計頁查看其中一本帳簿，保留正在查看的月份
