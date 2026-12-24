@@ -728,8 +728,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <label for="bn">名稱</label><input id="bn" class="field" :value="sheet.l.name" maxlength="16" @change="renameBook(sheet.l, $event)">
         <label for="bb">每期總預算（HKD）</label><input id="bb" class="field num" inputmode="decimal" :value="budgetAt(sheet.l, thisMonth).total || ''" placeholder="不設預算" @change="setBudget(sheet.l, $event)">
         <p class="mute" style="margin:4px 0 0">由{{ W }}起生效，過往的預算不變。</p>
-        <div class="lab">預算結轉</div><div class="chips"><button :aria-pressed="!sheet.l.roll" @click="sheet.l.roll = null">不結轉</button><button :aria-pressed="!!sheet.l.roll" @click="sheet.l.roll = sheet.l.roll || thisMonth">結轉到下期</button></div>
-        <p v-if="sheet.l.roll" class="mute" style="margin:4px 0 0">由 {{ monthText(sheet.l.roll) }} 起，未用完或超支的金額都會帶到下一期。</p>
+        <div class="lab">餘額撥入下期</div><div class="chips"><button :aria-pressed="!sheet.l.roll" @click="sheet.l.roll = null">不撥入</button><button :aria-pressed="!!sheet.l.roll" @click="sheet.l.roll = sheet.l.roll || thisMonth">撥入下期</button></div>
+        <p class="mute" style="margin:4px 0 0"><template v-if="sheet.l.roll">由 {{ monthText(sheet.l.roll) }} 起，未用完的預算會加到下一期；如果超支，會從下一期扣除。</template><template v-else>每期重新計算預算，不會加上或扣除上期的餘額。</template></p>
         <div class="lab">類別和預算</div>
         <p class="mute" style="margin:0 0 8px">可以為個別類別設定每期預算。留空代表預算不限，仍可照常記帳。</p>
         <div class="catrow mute" style="margin-bottom:4px"><span>類別名稱</span><span style="grid-column:2 / 4;white-space:nowrap">每期預算（HKD）</span></div>
