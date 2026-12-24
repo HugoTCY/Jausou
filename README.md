@@ -17,7 +17,7 @@ Tap the round button at the bottom, or drag it upwards, to open the wheel and sw
 | 固定 Fixed, or 資產 Assets | Fixed expenses, plus wallets, cards, goals and loans once they are turned on |
 | 帳簿 Books | Switch, add and edit books |
 
-The settings button at the top right opens 設定 Settings: who you are in each shared book, budgets and categories, income and wallets, the budget period, and backup.
+The settings button at the top right opens 設定 Settings: your name, who you are in each shared book, budgets and categories, income and wallets, the budget period, and backup.
 
 Income, wallets, credit cards, savings goals and loans are **off by default**. Turn them on in 帳簿 under 收入和錢包, and 固定 becomes 資產.
 
@@ -32,6 +32,8 @@ Income, wallets, credit cards, savings goals and loans are **off by default**. T
 
 ### Splitting bills
 - **Four ways to split:** equally, by shares (half shares for children), by each person's amount with the remainder shown as you go, or item by item.
+- **Your name:** the app asks for it once and marks you as 「你」 in every bill, so you are never confused with a friend.
+- **Friends:** one list across all books, with what each friend owes you or you owe them, the bills, repayments and loans you shared, and one-tap adding to a new bill.
 - **Settlement:** works out the fewest transfers needed to clear all debts. Record full or partial repayments, and copy the result as text.
 - **Book report:** spending, currencies, members and unpaid amounts in one place, useful after a trip.
 

@@ -153,6 +153,9 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 .wheel.drag .slot { transition:none; }
 .wheel .slot.on { background:var(--accent); color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.7); }
 .wheel .close { position:absolute; left:169px; top:186px; width:52px; height:52px; border-radius:50%; border:1px solid var(--hedge); color:#fff; display:grid; place-items:center; }
+.welcome { position:absolute; inset:0; z-index:25; overflow-y:auto; padding:calc(56px + env(safe-area-inset-top)) 24px 32px; background:var(--paper); }
+.welcome h1 { font-size:34px; }
+.welcome label, .welcome .lab { display:block; margin:26px 0 8px; font-weight:700; }
 .back { position:absolute; inset:0; z-index:30; background:rgba(13,29,45,.72); display:flex; align-items:flex-end; }
 .sheet { width:100%; max-height:88%; overflow-y:auto; background:var(--card); border-radius:14px 14px 0 0; padding:18px 20px calc(20px + env(safe-area-inset-bottom)); }
 .sheet h3 { margin:0; font:700 23px/1.3 var(--title); overflow-wrap:anywhere; }
@@ -219,7 +222,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="card">
           <button v-for="r in g.list" :key="r.id" class="row line" style="width:100%;text-align:left" @click="sheet = r.kind ? {kind:'income', m: r} : {kind:'record', r}">
             <template v-if="r.kind"><span class="break"><span style="font-size:17px">{{ r.note || r.cat }}</span><br><span class="mute">收入　{{ r.cat }}</span></span><span class="num" style="font-size:18px">+{{ money(r.total, r.cur) }}</span></template>
-            <template v-else><span class="break"><span style="font-size:17px">{{ r.note || r.cat }}</span><br><span class="mute">{{ all ? homes.get(r.id).name + '　' : '' }}{{ r.type === 'split' ? '分帳　' + r.payer + (r.refund ? '收回，' : '支付，') + Object.values(r.splits).filter(v => v).length + ' 人分' : '個人　' + r.cat }}</span></span>
+            <template v-else><span class="break"><span style="font-size:17px">{{ r.note || r.cat }}</span><br><span class="mute">{{ all ? homes.get(r.id).name + '　' : '' }}{{ r.type === 'split' ? '分帳　' + you(r.payer, homes.get(r.id)) + (r.refund ? '收回，' : '支付，') + Object.values(r.splits).filter(v => v).length + ' 人分' : '個人　' + r.cat }}</span></span>
             <span class="num" style="font-size:18px;text-align:right">{{ money(r.total, r.cur) }}<br v-if="r.type === 'split' && homes.get(r.id).me"><span v-if="r.type === 'split' && homes.get(r.id).me" class="mute" style="font-weight:400">我的份額 {{ hkd(mine(r)) }}</span></span></template>
           </button>
         </div>
@@ -235,7 +238,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="amount" :class="{on: field === 'total'}">
         <button class="cur" @click="sheet = {kind:'cur'}" :aria-label="'貨幣：' + f.cur">{{ f.cur }}</button>
         <button class="val num" @click="pickTotal(); padShut = false"><small v-if="hasOp(totalExpr)">{{ pretty(totalExpr) }}</small>{{ sum === null ? '—' : money(sum, f.cur) }}<small v-if="f.cur !== 'HKD' && sum">約 {{ hkd(sum * rate) }}</small><small v-if="splitGap" class="gap" :class="{warn: splitGap.bad}" role="status">{{ splitGap.text }}</small></button>
-        <label v-if="f.type === 'split' && names.length" class="stamp"><select v-model="f.payer" aria-label="付款人"><option v-for="n in names" :key="n">{{ n }}</option></select>付款</label>
+        <label v-if="f.type === 'split' && names.length" class="stamp"><select v-model="f.payer" aria-label="付款人"><option v-for="n in names" :key="n" :value="n">{{ you(n) }}</option></select>付款</label>
       </div>
       <input class="field" style="margin-top:10px" v-model.trim="f.note" maxlength="40" placeholder="備註（可不填）" aria-label="備註" enterkeyhint="done" @keydown.enter="$event.isComposing || $event.target.blur()">
       <div class="when"><button :aria-pressed="f.date === dateKey(now)" @click="f.date = dateKey(now)">今日</button><button :aria-pressed="f.date === yesterday" @click="f.date = yesterday">昨日</button><input class="field" type="date" v-model="f.date" :max="dateKey(now)" aria-label="日期"></div>
@@ -251,7 +254,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="card" style="padding:4px 0">
           <template v-if="f.how < 3">
             <div v-for="n in names" :key="n" :data-who="n" class="who" :class="{on: field === 'fix:' + n}">
-              <button class="name" :aria-pressed="f.how === 0 ? f.off[n] !== true : null" @click="tapWho(n)"><span :class="{off: f.how === 0 && f.off[n]}">{{ n }}</span>
+              <button class="name" :aria-pressed="f.how === 0 ? f.off[n] !== true : null" @click="tapWho(n)"><span :class="{off: f.how === 0 && f.off[n]}">{{ tag(n) }}</span>
                 <span class="mute" style="font-weight:400">　{{ f.how === 0 ? (f.off[n] ? '不參與' : '參與') : f.how === 2 ? (f.fix[n] ? '已輸入' : unset.length === 1 ? '自動填上餘額' : f.rest ? '平分餘額' : '未輸入') : '' }}</span></button>
               <template v-if="f.how === 1"><button class="step" :aria-label="n + '減半份'" @click="f.qty[n] = Math.max(0, qty(n) - .5)">−</button><span class="num" style="min-width:28px;text-align:center">{{ qty(n) }}</span><button class="step" :aria-label="n + '加半份'" @click="f.qty[n] = qty(n) + .5">+</button></template>
               <span class="num" style="min-width:70px;text-align:right">{{ money(shares[n] || 0, f.cur) }}</span>
@@ -267,16 +270,19 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
             <button class="add" @click="addItem">加一項</button>
           </template>
           <form class="row" style="padding:10px 0;gap:8px" @submit.prevent="addMember(led)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
+          <div v-if="spare(led).length"><div class="mute" style="margin-top:0">從朋友名單加入</div><div class="chips"><button v-for="n in spare(led)" :key="n" type="button" @click="addMember(led, n)">＋ {{ n }}</button></div></div>
         </div>
       </template>
     </template>
 
     <!-- 結算 -->
     <template v-else-if="tab === 2">
-      <div class="head"><h1>結算</h1><select class="field" style="width:auto" v-model="led.settleCur" :disabled="!!led.lock" aria-label="結算貨幣"><option v-for="c in CODES" :key="c">{{ c }}</option></select></div>
+      <div class="head"><h1>{{ side ? '朋友' : '結算' }}</h1><select v-if="!side" class="field" style="width:auto" v-model="led.settleCur" :disabled="!!led.lock" aria-label="結算貨幣"><option v-for="c in CODES" :key="c">{{ c }}</option></select></div>
+      <div class="seg" role="group" aria-label="結算內容"><button :aria-pressed="!side" @click="side = 0">目前帳簿</button><button :aria-pressed="!!side" @click="side = 1">朋友</button></div>
+      <template v-if="!side">
       <div class="card">
         <div v-for="t in transfers" :key="t.from + '>' + t.to" class="row line">
-          <span class="grow break" style="font-size:17px">{{ t.from }} <span class="mute">還給</span> {{ t.to }}</span><span class="num" style="font-size:18px">{{ money(t.amt, sCur) }}</span>
+          <span class="grow break" style="font-size:17px">{{ you(t.from) }} <span class="mute">還給</span> {{ you(t.to) }}</span><span class="num" style="font-size:18px">{{ money(t.amt, sCur) }}</span>
           <button class="stamp" style="border-width:2px;border-style:solid;border-radius:22px" @click="openPay(t, null)">記錄還款</button>
         </div>
         <p v-if="!transfers.length">此帳簿沒有未清款項。</p>
@@ -284,11 +290,21 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <button v-if="transfers.length" class="pill" style="width:100%;margin-top:12px" @click="copySettle">複製結算文字</button>
       <button v-if="led.records.length" class="pill" style="width:100%;margin-top:12px" @click="sheet = {kind:'report'}">帳簿報告</button>
       <template v-if="led.pays.length"><h2>已還款</h2><div class="card">
-        <div v-for="p in led.pays" :key="p.id" class="row line"><span class="grow break">{{ p.from }} 還給 {{ p.to }}<br><span class="mute">{{ dayText(p.at) }}{{ p.how ? '　' + p.how : '' }}</span></span><span class="num">{{ money(p.amt, sCur) }}</span><button class="soft" @click="openPay(p, p)">修改</button></div></div>
+        <div v-for="p in led.pays" :key="p.id" class="row line"><span class="grow break">{{ you(p.from) }} 還給 {{ you(p.to) }}<br><span class="mute">{{ dayText(p.at) }}{{ p.how ? '　' + p.how : '' }}</span></span><span class="num">{{ money(p.amt, sCur) }}</span><button class="soft" @click="openPay(p, p)">修改</button></div></div>
         <p style="color:var(--mute);font-size:15px">已有還款紀錄，結算貨幣和匯率會維持不變。</p></template>
       <template v-if="people.length"><h2>成員帳目</h2><div class="card">
-        <div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ p.name }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span class="num" :class="{warn: p.net < -EPS[sCur]}">{{ p.net > EPS[sCur] ? '應收 ' : p.net < -EPS[sCur] ? '應付 ' : '' }}{{ Math.abs(p.net) > EPS[sCur] ? money(Math.abs(p.net), sCur) : '已結清' }}</span></div>
+        <div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ tag(p.name) }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span class="num" :class="{warn: p.net < -EPS[sCur]}">{{ p.net > EPS[sCur] ? '應收 ' : p.net < -EPS[sCur] ? '應付 ' : '' }}{{ Math.abs(p.net) > EPS[sCur] ? money(Math.abs(p.net), sCur) : '已結清' }}</span></div>
         <div class="row line"><b>全體分帳總額</b><b class="num">{{ money(groupTotal, sCur) }}</b></div></div></template>
+      </template>
+      <template v-else>
+        <div v-if="friends.length" class="gridtwo" style="margin:4px 0 16px"><div><div class="mute">朋友欠你</div><div class="num" style="font-size:26px">{{ hkd(friendSum(1)) }}</div></div><div><div class="mute">你欠朋友</div><div class="num" style="font-size:26px">{{ hkd(friendSum(-1)) }}</div></div></div>
+        <div class="card" :style="friends.length ? 'border-top:1px solid var(--line)' : ''">
+          <button v-for="x in friends" :key="x.name" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'friend', n: x.name, more: false}"><span class="break"><span style="font-size:17px">{{ x.name }}</span><br><span class="mute">{{ x.list.length ? x.list.length + ' 項往來，最近 ' + dayText(x.list[0].at) : '未有往來' }}</span></span><span style="text-align:right;flex:none"><span class="mute">{{ x.net > .05 ? '欠你' : x.net < -.05 ? '你欠' : x.open.length ? '有未清款項' : x.list.length ? '已結清' : '' }}</span><template v-if="Math.abs(x.net) > .05"><br><span class="num" style="font-size:18px">{{ hkd(Math.abs(x.net)) }}</span></template></span></button>
+          <p v-if="!friends.length">加入朋友後，分帳時可以直接點選。所有帳簿的成員亦會自動列在這裏。</p>
+        </div>
+        <form class="row" style="margin-top:14px" @submit.prevent="addFriend"><input class="field grow" v-model="newName" maxlength="12" placeholder="朋友姓名" aria-label="朋友姓名"><button class="soft" style="flex:none">加入朋友</button></form>
+        <p v-if="lost.length" class="mute">「{{ lost.map(l => l.name).join('」、「') }}」尚未選擇你是哪一位，所以未計算在內。<button style="color:var(--accent);font-weight:700;min-height:44px" @click="toggleSet">前往設定</button></p>
+      </template>
     </template>
 
     <!-- 統計 -->
@@ -381,8 +397,12 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <!-- 設定 -->
     <template v-else>
       <div class="head"><h1>設定</h1><button class="pill" @click="toggleSet">返回</button></div>
+      <h2 style="margin-top:8px">你的名字</h2>
+      <div class="card" style="padding:14px 0"><input class="field" :value="db.myName" maxlength="12" aria-label="你的名字" @change="changeName($event)">
+        <p class="mute" style="margin:8px 0 0">分帳時，你的名字會標明「你」。新帳簿會自動用這個名字。</p>
+        <button class="pill" style="width:100%;margin-top:12px" @click="side = 1; go(2)">朋友名單</button></div>
       <template v-if="shared.length">
-        <h2>你的身分</h2>
+        <h2>你在各帳簿的身分</h2>
         <div class="card"><div v-for="l in shared" :key="l.id" class="line"><b class="break">{{ l.name }}</b>
           <div class="chips" style="margin-top:8px" role="group" :aria-label="l.name + '：你是哪一位'"><button v-for="n in l.members" :key="n" :aria-pressed="l.me === n" @click="l.me = n">{{ n }}</button></div>
           <p v-if="!l.me" class="mute" style="margin:8px 0 0">請選擇你的名字，才能計算你的支出和份額。</p></div></div>
@@ -432,13 +452,27 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     </div>
   </template>
 
+  <!-- 首次開啟：先確認使用者的名字 -->
+  <form v-if="!db.myName" class="welcome" :inert="!!sheet" @submit.prevent="saveName">
+    <h1>你叫甚麼名字？</h1>
+    <p>分帳時會用這個名字代表你，並標明「你」，避免和朋友混淆。</p>
+    <label for="mn">你的名字</label><input id="mn" class="field" v-model="hi.name" maxlength="12" autocomplete="nickname" placeholder="例如：阿文">
+    <template v-for="l in lost" :key="l.id"><div class="lab">在「{{ l.name }}」中，你是哪一位？</div>
+      <div class="chips"><button v-for="n in l.members" :key="n" type="button" :aria-pressed="pickOf(l) === n" @click="hi.pick[l.id] = n">{{ n }}</button><button type="button" :aria-pressed="pickOf(l) === ''" @click="hi.pick[l.id] = ''">我不在當中</button></div></template>
+    <p v-if="hi.err" class="warn" role="alert">{{ hi.err }}</p>
+    <button class="main-add" style="margin-top:28px">確認</button>
+    <button type="button" class="soft" style="width:100%" @click="$refs.file0.click()">已有備份，現在匯入</button>
+    <input ref="file0" type="file" accept=".json,application/json" hidden aria-label="由備份開始" @change="importFile">
+    <p class="mute">名字只儲存在此裝置，之後可以在設定更改。</p>
+  </form>
+
   <!-- 底部面板 -->
   <div v-if="sheet" class="back" @click.self="sheet = null">
     <div class="sheet" role="dialog" aria-modal="true" ref="sheet" tabindex="-1">
       <template v-if="sheet.kind === 'record'">
         <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:22px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
-        <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ sheet.r.payer }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template><template v-if="sheet.r.w && walletBy(sheet.r.w)"><br>錢包：{{ walletBy(sheet.r.w).name }}<template v-if="sheet.r.paid !== undefined">，實際 {{ money(sheet.r.paid, walletBy(sheet.r.w).cur) }}</template></template></p>
-        <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v" class="row line"><span>{{ n }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
+        <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ you(sheet.r.payer, homes.get(sheet.r.id)) }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template><template v-if="sheet.r.w && walletBy(sheet.r.w)"><br>錢包：{{ walletBy(sheet.r.w).name }}<template v-if="sheet.r.paid !== undefined">，實際 {{ money(sheet.r.paid, walletBy(sheet.r.w).cur) }}</template></template></p>
+        <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v" class="row line"><span>{{ tag(n, homes.get(sheet.r.id)) }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
         <div v-if="cardRec(sheet.r)" class="line" style="border-top:1px solid var(--line)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
           <div v-if="!sheet.r.refund" class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button v-if="canShift(sheet.r)" class="soft" @click="shiftBill(sheet.r)">{{ sheet.r.next ? '移回原來的帳單' : '移到下一期帳單' }}</button><button v-if="!sheet.r.plan" class="soft" @click="openPlan(sheet.r)">分期付款</button><template v-else><button v-if="planOf(sheet.r).open" class="soft" @click="endPlan(sheet.r)">提前清還</button><button v-if="!sheet.r.plan.early" class="soft" @click="openPlan(sheet.r)">修改分期</button><button class="soft warn" @click="dropPlan(sheet.r)">取消分期</button></template></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><template v-if="sheet.r.refund"><button class="cta" @click="openRefund(sheet.r, sheet.r)">修改退款</button></template><template v-else><button class="soft" @click="fillFrom(sheet.r, false)">再記一筆</button><button class="cta" @click="fillFrom(sheet.r, true)">修改</button><button class="soft" @click="addTpl(sheet.r)">加入快捷</button><button class="soft" @click="openRefund(sheet.r, null)">記錄退款</button></template><button class="soft warn" @click="removeRecord(sheet.r)">刪除紀錄</button><button class="soft" @click="sheet = null">關閉</button></div>
@@ -492,7 +526,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <form v-else-if="sheet.kind === 'refund'" @submit.prevent="saveRefund">
         <h3>{{ sheet.p ? '修改退款' : '記錄退款' }}</h3><p style="margin:6px 0 0">{{ sheet.r.note || sheet.r.cat }}，最多可退 {{ money(sheet.left, sheet.r.cur) }}</p>
         <label for="ra">退款金額（{{ sheet.r.cur }}）</label><input id="ra" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
-        <p v-if="sheet.r.type === 'split'" class="mute" style="margin:6px 0 0">由{{ sheet.r.payer }}收回，並按原來的分攤比例減少各人的份額。</p>
+        <p v-if="sheet.r.type === 'split'" class="mute" style="margin:6px 0 0">由{{ you(sheet.r.payer, homes.get(sheet.r.id)) }}收回，並按原來的分攤比例減少各人的份額。</p>
         <template v-if="sheet.mine && openWallets.length"><label>存入錢包</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in openWallets" :key="w.id" :value="w.id">{{ w.name }}{{ w.cur === sheet.r.cur ? '' : '（按匯率換算為 ' + w.cur + '）' }}</option></select></template>
         <label for="rd">收到日期</label><input id="rd" class="field" type="date" v-model="sheet.date" :max="dateKey(now)">
         <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
@@ -554,10 +588,25 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row" style="margin-top:18px"><button v-if="sheet.m" type="button" class="soft warn" @click="dropMove(sheet.m)">刪除轉帳</button><button v-else type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
       </form>
 
+      <template v-else-if="sheet.kind === 'friend'"><template v-for="x in friends.filter(x => x.name === sheet.n)" :key="x.name">
+        <div class="row"><h3>{{ x.name }}</h3><span style="text-align:right">{{ x.net > .05 ? '欠你' : x.net < -.05 ? '你欠' : x.open.length ? '有未清款項' : x.list.length ? '已結清' : '未有往來' }}<template v-if="Math.abs(x.net) > .05"> <b class="num" style="font-size:20px">{{ hkd(Math.abs(x.net)) }}</b></template></span></div>
+        <template v-if="x.open.length"><div class="lab">未清款項</div>
+          <div v-for="o in x.open" :key="o.id" class="row line"><span class="break">{{ o.v > 0 ? x.name + ' 還給你' : '你還給 ' + x.name }}<br><span class="mute">{{ o.l ? o.l.name : '借貸' }}</span></span><span class="num">{{ money(Math.abs(o.v), o.cur) }}</span><button class="soft" style="flex:none" @click="o.l ? payFriend(o) : openFlow({ref: {kind:'loan', x: o.loan}})">記錄還款</button></div>
+          <p class="mute" style="margin:8px 0 0">分帳款項按各帳簿的結算方法計算。多人帳簿會減少轉帳次數，所以未必等於下列紀錄的總和。</p></template>
+        <template v-if="x.list.length"><div class="lab">往來紀錄</div>
+          <component :is="e.ref ? 'button' : 'div'" v-for="e in x.list.slice(0, sheet.more ? undefined : 20)" :key="e.id" class="row line" style="width:100%;text-align:left" @click="e.ref && openFlow(e)"><span class="break">{{ e.label }}<br><span class="mute">{{ dayText(e.at) }}　{{ e.from }}</span></span><span style="text-align:right;flex:none"><span class="mute">{{ e.say }}</span><br><span class="num">{{ money(e.v, e.cur) }}</span></span></component>
+          <button v-if="x.list.length > 20 && !sheet.more" class="soft" style="width:100%;margin-top:10px" @click="sheet.more = true">顯示全部 {{ x.list.length }} 項</button></template>
+        <div class="gridtwo" style="margin-top:16px"><button class="soft" @click="sheet = {kind:'loanForm', who: x.name, dir:'lend', cur:'HKD', amt:'', date: dateKey(now), w: defaultW('HKD', true), err:''}">記錄借貸</button><button class="soft" :disabled="!x.open.length" @click="copyFriend(x)">複製未清款項</button></div>
+        <label for="fn">姓名</label><input id="fn" class="field" :value="x.name" maxlength="12" @change="renameFriend(x, $event)">
+        <p class="mute" style="margin:6px 0 0">更改後，所有帳簿內的名字會一併更改。</p>
+        <div class="row" style="margin-top:18px"><button class="soft warn" :disabled="!!x.list.length" @click="dropFriend(x)">移除朋友</button><button class="cta" @click="sheet = null">關閉</button></div>
+        <p v-if="x.list.length" class="mute" style="margin:8px 0 0">有往來紀錄的朋友不能移除。</p>
+      </template></template>
+
       <form v-else-if="sheet.kind === 'loanForm'" @submit.prevent="saveLoan">
         <h3>新增借貸</h3>
         <div class="chips" style="margin-top:14px"><button type="button" :aria-pressed="sheet.dir === 'lend'" @click="sheet.dir = 'lend'">我借出</button><button type="button" :aria-pressed="sheet.dir === 'borrow'" @click="sheet.dir = 'borrow'">我借入</button></div>
-        <label for="lw">對方姓名</label><input id="lw" class="field" v-model.trim="sheet.who" maxlength="12">
+        <label for="lw">對方姓名</label><input id="lw" class="field" v-model.trim="sheet.who" maxlength="12"><div v-if="friends.length" class="chips"><button v-for="x in friends" :key="x.name" type="button" :aria-pressed="sheet.who === x.name" @click="sheet.who = x.name">{{ x.name }}</button></div>
         <div class="lab">貨幣</div><div class="chips"><button v-for="c in CODES" :key="c" type="button" class="num" :aria-pressed="sheet.cur === c" @click="sheet.cur = c; sheet.w = defaultW(c)">{{ c }}</button></div>
         <label for="la">金額（{{ sheet.cur }}）</label><input id="la" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
         <template v-if="walletsIn(sheet.cur).length"><label>{{ sheet.dir === 'lend' ? '由哪個錢包借出' : '存入哪個錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(sheet.cur)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></template>
@@ -631,7 +680,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <p v-if="led.subs.length" class="mute" style="margin:6px 0">不包括固定支出和手續費。</p>
         <template v-if="led.me && report.cats.length"><div class="lab">我的支出類別</div><div v-for="x in report.cats" :key="x[0]" class="row line"><span class="break">{{ x[0] }}</span><span class="num">{{ hkd(x[1]) }}</span></div></template>
         <div class="lab">各貨幣帳單總額</div><div v-for="x in report.curs" :key="x[0]" class="row line"><span>{{ x[0] }}</span><span class="num">{{ money(x[1], x[0]) }}</span></div>
-        <template v-if="splitRecords.length"><div class="lab">成員</div><div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ p.name }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span>{{ p.net > EPS[sCur] ? '應收 ' + money(p.net, sCur) : p.net < -EPS[sCur] ? '應付 ' + money(-p.net, sCur) : '已結清' }}</span></div>
+        <template v-if="splitRecords.length"><div class="lab">成員</div><div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ tag(p.name) }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span>{{ p.net > EPS[sCur] ? '應收 ' + money(p.net, sCur) : p.net < -EPS[sCur] ? '應付 ' + money(-p.net, sCur) : '已結清' }}</span></div>
           <div class="row line"><span>已還款</span><span class="num">{{ money(report.paid, sCur) }}</span></div><div class="row line"><span>未還款</span><span class="num">{{ money(report.left, sCur) }}</span></div></template>
         <div class="row" style="margin-top:16px"><button class="soft" @click="sheet = null">關閉</button><button class="cta" @click="copyReport">複製報告</button></div>
       </template>
@@ -657,9 +706,9 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </template></template>
 
       <form v-else-if="sheet.kind === 'pay'" @submit.prevent="savePay">
-        <h3>{{ sheet.p ? '修改還款' : '記錄還款' }}</h3><p style="margin:6px 0 0">{{ sheet.from }} 還給 {{ sheet.to }}<template v-if="sheet.due">，尚欠 {{ money(sheet.due, sCur) }}</template></p>
+        <h3>{{ sheet.p ? '修改還款' : '記錄還款' }}</h3><p style="margin:6px 0 0">{{ you(sheet.from) }} 還給 {{ you(sheet.to) }}<template v-if="sheet.due">，尚欠 {{ money(sheet.due, sCur) }}</template></p>
         <label for="pa">還款金額（{{ sCur }}）</label><input id="pa" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
-        <p v-if="sheet.due && Number(sheet.amt) > 0" class="mute" role="status" style="margin:6px 0 0">{{ Number(sheet.amt) < sheet.due ? '還款後尚欠 ' + money(sheet.due - Number(sheet.amt), sCur) : Number(sheet.amt) > sheet.due ? '多還 ' + money(Number(sheet.amt) - sheet.due, sCur) + '，會變成' + sheet.from + '應收的款項' : '還款後全數還清' }}</p>
+        <p v-if="sheet.due && Number(sheet.amt) > 0" class="mute" role="status" style="margin:6px 0 0">{{ Number(sheet.amt) < sheet.due ? '還款後尚欠 ' + money(sheet.due - Number(sheet.amt), sCur) : Number(sheet.amt) > sheet.due ? '多還 ' + money(Number(sheet.amt) - sheet.due, sCur) + '，會變成' + you(sheet.from) + '應收的款項' : '還款後全數還清' }}</p>
         <div class="lab">方式（可不選）</div><div class="chips"><button v-for="w in PAYWAYS" :key="w" type="button" :aria-pressed="sheet.how === w" @click="sheet.how = sheet.how === w ? '' : w">{{ w }}</button></div>
         <template v-if="sheet.mine"><template v-if="walletsIn(sCur).length"><label>{{ sheet.to === led.me ? '存入錢包' : '付款錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(sCur)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></template></template>
         <label for="pd">日期</label><input id="pd" class="field" type="date" v-model="sheet.date" :max="dateKey(now)">
@@ -681,6 +730,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="lab">成員</div>
         <div v-for="n in sheet.l.members" :key="n" class="row line"><span class="grow break">{{ n }}</span><button class="soft" :aria-pressed="sheet.l.me === n" @click="sheet.l.me = n">{{ sheet.l.me === n ? '這是我' : '設為我' }}</button><button class="step" style="background:none" :aria-label="'移除' + n" @click="dropMember(sheet.l, n)">×</button></div>
         <form class="row" style="margin-top:10px" @submit.prevent="addMember(sheet.l)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
+        <div v-if="spare(sheet.l).length"><div class="mute" style="margin-top:12px">從朋友名單加入</div><div class="chips"><button v-for="n in spare(sheet.l)" :key="n" type="button" @click="addMember(sheet.l, n)">＋ {{ n }}</button></div></div>
         <div class="row" style="margin-top:22px;flex-wrap:wrap"><button class="soft warn" :disabled="!sheet.l.records.length && !sheet.l.pays.length" @click="clearBook(sheet.l)">清除所有紀錄</button><button class="soft warn" :disabled="db.ledgers.length < 2" @click="removeBook(sheet.l)">刪除帳簿</button></div>
         <button class="cta" style="width:100%;margin-top:16px" @click="sheet = null">完成</button>
       </template>
@@ -1013,10 +1063,29 @@ function readBackup(text) {
     return out;
   });
   need(ledgers.length && new Set(ledgers.map(l => l.id)).size === ledgers.length);
-  return { savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), money: !!d.money, allBooks: !!d.allBooks, wallets, moves, loans, goals, assets, lastW: wid(d.lastW), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
+  return { myName: d.myName ? str(d.myName, 12) : '', friends: arr(d.friends || []).map(n => str(n, 12)).filter(Boolean), savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), money: !!d.money, allBooks: !!d.allBooks, wallets, moves, loans, goals, assets, lastW: wid(d.lastW), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
 }
 
 const copy = x => JSON.parse(JSON.stringify(x));
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const nameUsed = (l, n) => l.records.some(r => r.payer === n || num(r.splits[n])) || l.pays.some(p => p.from === n || p.to === n);
+// 更改帳簿內一位成員的名字，包括所有紀錄
+function renameIn(l, a, b) {
+  const key = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k === a ? b : k, v]));
+  const bill = r => { if (r.payer === a) r.payer = b; r.splits = key(r.splits); if (r.form) { ['off', 'qty', 'fix'].forEach(k => { r.form[k] = key(r.form[k]); }); r.form.items.forEach(x => { x.off = key(x.off); }); } };
+  l.members = l.members.map(n => n === a ? b : n); if (l.me === a) l.me = b;
+  l.records.forEach(bill); l.tpls.forEach(t => bill(t.rec));
+  l.pays.forEach(p => { if (p.from === a) p.from = b; if (p.to === a) p.to = b; });
+}
+// 把帳簿內的自己改用新名字。另有同名成員時：原本的名字沒有紀錄便直接合併，否則不改動並傳回 false。
+function claimName(l, n, test) {
+  if (!l.me || l.me === n) return true;
+  const twin = l.members.find(m => m !== l.me && sameName(m, n));
+  if (twin && nameUsed(l, l.me)) return false;
+  if (test) return true;
+  if (twin) { l.members = l.members.filter(m => m !== l.me); l.me = twin; } else renameIn(l, l.me, n);
+  return true;
+}
 const blank = (led, db) => ({ w: db.lastW, early: null, paid: '', inCat: INCOMES[0], editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: led.cats[0], payer: led.me || led.members[0] || '', how: 0, rest: false, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
 
 if (!window.Vue) document.getElementById('fail').hidden = false;
@@ -1024,8 +1093,9 @@ else Vue.createApp({
   data() {
     const db = load();
     const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
-    db.active = led.id;
-    return { db, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
+    db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || [];
+    const known = db.ledgers.find(l => l.me && l.me !== '我');
+    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
@@ -1061,9 +1131,10 @@ else Vue.createApp({
   },
   computed: {
     led() { return this.db.ledgers.find(l => l.id === this.db.active); },
-    place() { return { tab: this.tab, over: this.covered }; },
+    place() { return { tab: this.tab, over: this.over }; },
     yesterday() { const d = new Date(this.now); d.setDate(d.getDate() - 1); return dateKey(d); },
-    covered() { return this.wheel || !!this.sheet; },
+    over() { return this.wheel || !!this.sheet; },
+    covered() { return this.over || !this.db.myName; },
     thisMonth() { return periodOf(this.now, this.db.startDay); },
     calMonth() { return monthKey(this.now); },
     W() { return this.db.startDay === 1 ? '本月' : '本期'; },
@@ -1290,6 +1361,35 @@ else Vue.createApp({
     people() { return this.peopleOf(this.led); },
     transfers() { return settle(Object.fromEntries(this.people.map(p => [p.name, p.net])), EPS[this.sCur]); },
 
+    // ---- 朋友：由所有帳簿和借貸推算往來，不另存結餘 ----
+    lost() { return this.db.ledgers.filter(l => !l.me && l.members.length); },
+    friends() {
+      const out = {}, at = n => out[n] || (out[n] = { name: n, net: 0, open: [], list: [] });
+      this.db.friends.forEach(at);
+      this.db.ledgers.forEach(l => {
+        const me = l.me, cur = this.curOf(l); if (!me) return;
+        l.members.forEach(n => { if (n !== me) at(n); });
+        l.records.forEach(r => {
+          if (r.type !== 'split') return;
+          const put = (n, v) => at(n).list.push({ id: r.id + n, at: r.at, label: r.note || r.cat, from: l.name, cur: r.cur, v: Math.abs(v), say: v > 0 ? n + '應付你' : '你應付' + n, ref: { kind: 'record', x: r } });
+          if (r.payer === me) Object.entries(r.splits).forEach(([n, v]) => { if (n !== me && num(v)) put(n, v); });
+          else if (num(r.splits[me])) put(r.payer, -r.splits[me]);
+        });
+        l.pays.forEach(p => { const n = p.from === me ? p.to : p.to === me ? p.from : ''; if (n) at(n).list.push({ id: p.id, at: p.at, label: '還款' + (p.how ? '（' + p.how + '）' : ''), from: l.name, cur, v: p.amt, say: p.to === me ? n + '還給你' : '你還給' + n }); });
+        settle(Object.fromEntries(this.peopleOf(l).map(p => [p.name, p.net])), EPS[cur]).forEach(t => {
+          if (t.from !== me && t.to !== me) return;
+          const v = t.to === me ? t.amt : -t.amt, x = at(t.to === me ? t.from : t.to); x.open.push({ id: l.id, l, t, v, cur }); x.net += v * this.rateIn(l);
+        });
+      });
+      this.db.loans.forEach(o => {
+        const x = at(o.who), lend = o.dir === 'lend', left = this.loanLeft(o) * (lend ? 1 : -1), ref = { kind: 'loan', x: o };
+        x.list.push({ id: o.id, at: o.at, label: lend ? '借出' : '借入', from: '借貸', cur: o.cur, v: o.amt, say: lend ? '你借給' + o.who : o.who + '借給你', ref });
+        o.backs.forEach(b => x.list.push({ id: b.id, at: b.at, label: '還款', from: '借貸', cur: o.cur, v: b.amt, say: lend ? o.who + '還給你' : '你還給' + o.who, ref }));
+        if (Math.abs(left) > EPS[o.cur]) { x.open.push({ id: o.id, loan: o, v: left, cur: o.cur }); x.net += left * this.rateOf(o.cur); }
+      });
+      return Object.values(out).map(x => { x.list.sort((a, b) => b.at - a.at); return x; }).sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || (b.list[0] ? b.list[0].at : 0) - (a.list[0] ? a.list[0].at : 0));
+    },
+
     // ---- 轉盤 ----
     slots() {
       return this.tabs.slice(0, 6).map((t, i) => {
@@ -1317,7 +1417,8 @@ else Vue.createApp({
     },
     adopt(db) {
       const mine = this.db.active;
-      if (!db.ledgers.length) db.ledgers.push(newLedger('日常'));
+      if (!db.ledgers.length) db.ledgers.push(newLedger('日常', [this.db.myName || '我'], this.db.myName || '我'));
+      db.myName = db.myName || this.db.myName; db.friends = db.friends || [];
       const kept = db.ledgers.some(l => l.id === mine);
       db.active = kept ? mine : db.ledgers[0].id;
       this.db = db;
@@ -1337,7 +1438,7 @@ else Vue.createApp({
     },
     onBack(e) {
       if (this.skipPop) { this.skipPop = false; return; }
-      if (this.covered) { clearTimeout(this.ct); this.fromBack = true; this.sheet = null; this.wheel = false; history.replaceState({ tab: this.tab }, ''); return; }
+      if (this.over) { clearTimeout(this.ct); this.fromBack = true; this.sheet = null; this.wheel = false; history.replaceState({ tab: this.tab }, ''); return; }
       const t = e.state && e.state.tab || 0;
       if (t !== this.tab) { this.fromBack = true; this.go(t); }
     },
@@ -1595,8 +1696,13 @@ else Vue.createApp({
     },
     restore(d, replace) {
       const before = copy(this.db), { savedAt, ...rest } = copy(d), books = rest.ledgers;
-      if (replace) Object.assign(this.db, rest);
-      else {
+      const mine = this.db.myName;
+      if (replace) {
+        Object.assign(this.db, rest, { myName: rest.myName || mine });
+        if (this.db.myName) this.db.ledgers.forEach(l => { if (l.me === '我') claimName(l, this.db.myName); });
+      } else {
+        // 朋友的備份內，「我」是朋友本人，所以不可以當作自己
+        books.forEach(l => { if (rest.myName && !sameName(rest.myName, mine)) l.me = l.members.find(m => sameName(m, mine)) || null; else if (mine && l.me === '我') claimName(l, mine); });
         // 只加入帳簿；錢包屬於整個 app，所以紀錄與原有錢包的連結要移除
         books.forEach(l => {
           const ids = {}; l.id = uid(); if (this.db.ledgers.some(x => x.name === l.name)) l.name += '（匯入）';
@@ -1775,6 +1881,8 @@ else Vue.createApp({
     saveLoan() {
       const x = this.sheet, amt = fromUnits(toUnits(x.amt, x.cur), x.cur);
       if (!x.who) return x.err = '請輸入對方姓名';
+      if (sameName(x.who, this.db.myName)) return x.err = '這是你的名字，請輸入對方的姓名';
+      const known = this.friends.find(y => sameName(y.name, x.who)); if (known) x.who = known.name;
       if (!(amt > 0)) return x.err = '請輸入有效的金額';
       if (!x.date) return x.err = '請選擇日期';
       this.act('已記錄借貸', () => this.db.loans.push({ id: uid(), who: x.who, dir: x.dir, cur: x.cur, amt, at: this.when(x.date), w: this.walletsIn(x.cur).some(w => w.id === x.w) ? x.w : '', note: '', backs: [] }));
@@ -1912,15 +2020,64 @@ else Vue.createApp({
     },
     removeSub(s) { const led = this.led, home = led.id, i = led.subs.findIndex(x => x.id === s.id); led.subs.splice(i, 1); this.sheet = null; this.say('已刪除固定支出', () => { const l = this.book(home); if (l) l.subs.splice(i, 0, s); }); },
 
+    // ---- 自己和朋友 ----
+    you(n, l = this.led) { return l && n === l.me && n !== '我' ? '你' : n; },
+    tag(n, l = this.led) { return l && n === l.me && n !== '我' ? n + '（你）' : n; },
+    pickOf(l) { const p = this.hi.pick[l.id]; return p !== undefined ? p : l.members.find(m => this.hi.name.trim() && sameName(m, this.hi.name)); },
+    // 傳回錯誤訊息；成功時傳回空白
+    applyName(n) {
+      const old = this.db.myName, mine = this.db.ledgers.filter(l => l.me === '我' || (old && l.me === old));
+      const bad = mine.find(l => !claimName(l, n, true)); if (bad) return '「' + bad.name + '」已有另一位成員叫「' + n + '」，請用其他名字';
+      mine.forEach(l => claimName(l, n)); this.db.myName = n; this.db.friends = this.db.friends.filter(x => !sameName(x, n));
+      if (!this.f.editing) this.resetView();
+      return '';
+    },
+    saveName() {
+      const n = this.hi.name.trim(), asked = this.lost.map(l => [l, this.pickOf(l)]);
+      if (!n) return this.hi.err = '請輸入你的名字';
+      const open = asked.find(x => x[1] === undefined); if (open) return this.hi.err = '請選擇你在「' + open[0].name + '」中是哪一位';
+      this.hi.err = this.applyName(n); if (this.hi.err) return;
+      asked.forEach(([l, m]) => { if (m) l.me = m; }); this.resetView();
+    },
+    changeName(e) {
+      const n = e.target.value.trim(), err = n && n !== this.db.myName ? this.applyName(n) : '';
+      e.target.value = this.db.myName; if (err) this.say(err); else if (n) this.say('已更改你的名字');
+    },
+    friendSum(sign) { return this.friends.reduce((t, x) => t + Math.max(0, x.net * sign), 0); },
+    spare(l) { return this.friends.map(x => x.name).filter(n => !l.members.some(m => sameName(m, n))); },
+    addFriend() {
+      const n = this.newName.trim(); if (!n) return;
+      if (sameName(n, this.db.myName)) return this.say('這是你的名字，請為朋友加上姓氏或別名');
+      if (this.friends.some(x => sameName(x.name, n))) return this.say('朋友名單已有這個名字');
+      this.db.friends.push(n); this.newName = '';
+    },
+    renameFriend(x, e) {
+      const a = x.name, n = e.target.value.trim(); e.target.value = a;
+      if (!n || n === a) return;
+      if (sameName(n, this.db.myName)) return this.say('這是你的名字，請為朋友加上姓氏或別名');
+      const other = this.friends.find(y => y.name !== a && sameName(y.name, n)), b = other ? other.name : n, has = (l, m) => l.members.includes(m) || nameUsed(l, m);
+      const clash = this.db.ledgers.find(l => has(l, a) && (l.me === b || has(l, b))); if (clash) return this.say('「' + clash.name + '」同時有這兩個名字，不能合併');
+      const run = () => { if (this.f.editing) this.endEdit(); this.act(other ? '已合併為「' + b + '」' : '已改名為「' + b + '」', () => { this.db.ledgers.forEach(l => { if (l.me !== a) renameIn(l, a, b); }); this.db.loans.forEach(o => { if (o.who === a) o.who = b; }); this.db.friends = [...new Set(this.db.friends.map(m => m === a ? b : m))]; }); this.f = blank(this.led, this.db); this.field = 'total'; };
+      if (other) this.ask('合併兩位朋友？', '「' + a + '」和「' + b + '」的往來紀錄會合併為同一人。', '合併', run); else run();
+    },
+    dropFriend(x) { this.act('已移除朋友', () => { this.db.friends = this.db.friends.filter(n => n !== x.name); this.db.ledgers.forEach(l => { if (l.me !== x.name) l.members = l.members.filter(n => n !== x.name); }); }); this.f = blank(this.led, this.db); this.field = 'total'; },
+    payFriend(o) {
+      if (o.l.id !== this.db.active) { this.db.active = o.l.id; this.resetView(); }
+      this.openPay(o.t, null);
+    },
+    copyFriend(x) { return this.copyText([this.db.myName + ' 和 ' + x.name + ' 的未清款項', ...x.open.map(o => (o.l ? o.l.name : '借貸') + '：' + (o.v > 0 ? x.name + ' 還給 ' + this.db.myName : this.db.myName + ' 還給 ' + x.name) + ' ' + money(Math.abs(o.v), o.cur))]); },
+
     // ---- 帳簿與成員 ----
     openBook(l) { this.sheet = { kind: 'book', l }; },
     switchBook(l) { if (l.id !== this.db.active) { this.db.active = l.id; this.resetView(); } this.go(0); },
-    newBook() { this.db.ledgers.push(newLedger('新帳簿', ['我'], '我', this.led.cats)); const l = this.db.ledgers[this.db.ledgers.length - 1]; this.switchBook(l); this.go(5); this.openBook(l); },
+    newBook() { this.db.ledgers.push(newLedger('新帳簿', [this.db.myName], this.db.myName, this.led.cats)); const l = this.db.ledgers[this.db.ledgers.length - 1]; this.switchBook(l); this.go(5); this.openBook(l); },
     renameBook(l, e) { l.name = e.target.value.trim() || l.name; e.target.value = l.name; },
-    addMember(l) {
-      const n = this.newName.trim(); if (!n) return;
-      if (l.members.includes(n)) return this.say('已有同名成員');
-      l.members.push(n); this.newName = '';
+    addMember(l, pick) {
+      const typed = (pick || this.newName).trim(); if (!typed) return;
+      const self = sameName(typed, this.db.myName), old = this.friends.find(x => sameName(x.name, typed)), n = self ? this.db.myName : old ? old.name : typed;
+      if (l.members.some(m => sameName(m, n))) return this.say(self ? '這是你的名字，請為朋友加上姓氏或別名' : '已有同名成員');
+      if (self && l.me) return this.say('這是你的名字，請為朋友加上姓氏或別名');
+      l.members.push(n); this.newName = ''; if (self) l.me = n;
       if (l.id === this.db.active && !this.f.payer) this.f.payer = n;
     },
     dropMember(l, n) {
