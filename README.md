@@ -50,7 +50,7 @@ Income, wallets, credit cards, savings goals and loans are **off by default**. T
 - **Net worth:** wallets, cards, loans, unsettled bills and other assets in one figure, with its change over time.
 
 ### Analysis and export
-- **Statistics:** a spending calendar, a six-month trend, a comparison with the same days of last month, and a summary to copy.
+- **Statistics:** spending by category and by book, a spending calendar, a six-month trend, a comparison with the same days of last month, and a summary to copy.
 - **Backup:** export everything to one file, then add its books to another device or restore it all.
 - **CSV:** a spreadsheet file for any books and dates. It cannot be used to restore data.
 
