@@ -94,6 +94,16 @@ There is no build step.
 
 If you change the icons, `manifest.json` or the Vue file, also change the cache name in `sw.js` so that phones download the new files.
 
+## Android app
+
+`android/` wraps the same files in a small Android app (Android 8 or later). Everything, including the font, is inside the APK, so it works offline from the first start; only exchange rates use the network. Its records are separate from the browser's: export a backup in the browser and import it in the app.
+
+```bash
+ANDROID_HOME=/path/to/sdk KEYSTORE=/path/to/jausou.jks KEYPASS=... android/build.sh jausou.apk
+```
+
+Sign every version with the same key, or Android will refuse the update. Never commit the key.
+
 ## Built with
 
 Vue 3, plain CSS, browser localStorage, and exchange rates from [fawazahmed0/currency-api](https://github.com/fawazahmed0/exchange-api).
