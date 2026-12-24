@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Noto+Sans+HK:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Noto+Sans+HK:wght@400;500;700;900&display=swap">
 <style>
 :root { --navy:#15436b; --deep:#0a2c4a; --ink:#0f2d49; --card:#f3f8fc; --sky:#8cc6ea; --pale:#b9d9ee; --pink:#b01e5b; --mute:#48627a; --edge:#5d8db5; --dash:#b9cfe0; --on-navy:#d5e7f5; }
 * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent; }
@@ -29,7 +29,7 @@ header .seg { flex:1; margin:0; }
 .main-add { display:block; width:100%; min-height:58px; margin-bottom:14px; border-radius:16px; background:var(--pink); color:#fff; font-size:20px; font-weight:900; }
 .day { display:flex; justify-content:space-between; gap:12px; margin:14px 2px 6px; color:var(--on-navy); font-size:15px; }
 .quick { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
-.quick button { min-height:44px; max-width:100%; padding:0 14px; border:2px solid var(--edge); border-radius:22px; color:#fff; overflow-wrap:anywhere; }
+.quick button { min-height:44px; max-width:100%; padding:0 14px; border:1px solid var(--edge); border-radius:22px; color:#fff; overflow-wrap:anywhere; }
 .catrow { display:grid; grid-template-columns:minmax(0,1fr) 112px 44px; gap:8px; margin-bottom:8px; }
 .pay { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; margin-top:8px; color:#fff; }
 .check { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; color:#fff; font-size:15px; text-align:left; }
@@ -56,7 +56,7 @@ header .seg { flex:1; margin:0; }
 .goal i { display:block; height:100%; background:#2f86c4; }
 .gridtwo { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .when { display:grid; grid-template-columns:64px 64px minmax(0,1fr); gap:8px; margin-top:8px; }
-.when button { height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
+.when button { height:44px; border:1px solid var(--edge); border-radius:12px; color:#fff; font-weight:500; }
 .when button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
 .amount .val .gap { color:var(--ink); }
 .amount .val .gap.warn { color:#a3154f; }
@@ -71,14 +71,14 @@ header .seg { flex:1; margin:0; }
 .waves { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 header { position:relative; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 20px 10px; color:#fff; }
 header b { font-size:32px; line-height:44px; font-weight:900; flex:none; }
-.pill { min-height:44px; padding:0 14px; border:2px solid var(--edge); border-radius:22px; font-weight:700; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pill { min-height:44px; padding:0 14px; border:1px solid var(--edge); border-radius:22px; font-weight:500; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webkit-overflow-scrolling:touch; }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--on-navy); }
 .head h1 { flex:none; }
 .head .row .pill { flex:none; width:44px; padding:0; }
 .card { background:var(--card); border-radius:14px; padding:4px 16px; }
 .card + .card { margin-top:14px; }
-.line { padding:10px 0; border-bottom:2px dashed var(--dash); }
+.line { padding:10px 0; border-bottom:1px dashed var(--dash); }
 .line:last-child { border-bottom:0; }
 .big { font-size:50px; line-height:1.15; letter-spacing:-1px; overflow-wrap:anywhere; }
 .bar { height:12px; border-radius:6px; background:#2f86c4; margin-top:5px; }
@@ -88,12 +88,13 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .hero > div { padding:13px 18px 15px; }
 .hero .budget { background:var(--sky); }
 
-.seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:2px solid var(--edge); border-radius:12px; overflow:hidden; margin-bottom:10px; }
+.seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:1px solid var(--edge); border-radius:12px; overflow:hidden; margin-bottom:10px; }
 .tabs { font-size:15px; }
-.seg button { height:44px; font-weight:700; color:var(--on-navy); }
+.seg button { height:44px; font-weight:500; color:var(--on-navy); }
+.when button[aria-pressed=true], .cats button[aria-pressed=true], .soft[aria-pressed=true], .seg button[aria-pressed=true] { font-weight:700; }
 .seg button[aria-pressed=true] { background:var(--sky); color:var(--ink); }
 .cats { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
-.cats button { flex:1 1 40px; min-width:max-content; padding:0 3px; height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
+.cats button { flex:1 1 40px; min-width:max-content; padding:0 3px; height:44px; border:1px solid var(--edge); border-radius:12px; color:#fff; font-weight:500; }
 .cats button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
 .amount { margin-top:4px; position:sticky; top:0; z-index:5; box-shadow:0 0 0 5px var(--navy); display:flex; align-items:center; gap:10px; min-height:70px; background:var(--card); border:3px solid transparent; border-radius:16px; padding:6px 12px; }
 .amount.on, .who.on, .item.on { border-color:var(--pink); }
@@ -102,7 +103,7 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .cur { height:44px; padding:0 10px; border-radius:10px; background:var(--pale); font-weight:700; }
 .stamp { min-height:44px; padding:0 10px; border:3px double var(--pink); border-radius:10px; color:var(--pink); font-weight:700; transform:rotate(-4deg); }
 .stamp select { border:0; background:none; font-weight:700; height:38px; max-width:92px; color:var(--pink); }
-.field { width:100%; height:44px; padding:0 12px; font-size:16px; color:var(--ink); background:var(--card); border:2px solid #8db4d1; border-radius:12px; }
+.field { width:100%; height:44px; padding:0 12px; font-size:16px; color:var(--ink); background:var(--card); border:1px solid #8db4d1; border-radius:12px; }
 .tip .soft { border-color:var(--edge); color:#fff; flex:none; }
 .tip .soft[aria-pressed=true] { border-color:var(--sky); color:var(--ink); }
 .tip { align-items:center; display:flex; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:15px; color:var(--on-navy); }
@@ -115,11 +116,11 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .item input { flex:1; height:44px; border:0; border-bottom:2px solid var(--dash); background:none; border-radius:0; }
 .item .price { min-width:92px; min-height:44px; text-align:right; }
 .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-.chips button { min-height:44px; min-width:44px; padding:0 12px; border:2px solid #8aa5ba; border-radius:12px; }
+.chips button { min-height:44px; min-width:44px; padding:0 12px; border:1px solid #8aa5ba; border-radius:12px; }
 .chips button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); }
 .add { width:100%; min-height:44px; color:var(--pink); font-weight:700; }
 .cta { min-height:48px; padding:0 18px; border-radius:12px; background:var(--pink); color:#fff; font-weight:700; }
-.soft { min-height:44px; padding:0 14px; border-radius:12px; border:2px solid #8db4d1; background:transparent; font-weight:700; }
+.soft { min-height:44px; padding:0 14px; border-radius:12px; border:1px solid #8db4d1; background:transparent; font-weight:500; }
 .soft[aria-pressed=true] { background:var(--sky); border-color:var(--sky); }
 .warn { color:#a3154f; }
 .pad { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px 20px 0; }
@@ -186,7 +187,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
           <template v-if="!all && budgetAt(led, thisMonth).total"><div class="track"><i :style="{width: (avail > 0 ? Math.min(100, monthSum(thisMonth) / avail * 100) : 100) + '%'}"></i></div>
           <div class="row"><span>{{ leftText }}</span><span>{{ perDayText }}</span></div>
           <div v-if="fixedSum(thisMonth)" style="font-size:14px;margin-top:4px">已扣除{{ W }}所有固定支出 {{ hkd(fixedSum(thisMonth)) }}</div></template>
-          <div v-if="db.money && whole" class="row" style="margin-top:6px;padding-top:6px;border-top:2px dashed var(--edge)"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></div>
+          <div v-if="db.money && whole" class="row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--edge)"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></div>
         </div>
       </div>
       <button class="main-add" @click="go(1)">＋ 記帳</button>
@@ -254,7 +255,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
             </div>
             <button class="add" @click="addItem">加一項</button>
           </template>
-          <form class="row" style="padding:6px 4px;border-top:2px dashed var(--dash);gap:8px" @submit.prevent="addMember(led)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
+          <form class="row" style="padding:6px 4px;border-top:1px dashed var(--dash);gap:8px" @submit.prevent="addMember(led)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
         </div>
       </template>
     </template>
@@ -413,7 +414,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:22px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
         <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ sheet.r.payer }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template><template v-if="sheet.r.w && walletBy(sheet.r.w)"><br>錢包：{{ walletBy(sheet.r.w).name }}<template v-if="sheet.r.paid !== undefined">，實際 {{ money(sheet.r.paid, walletBy(sheet.r.w).cur) }}</template></template></p>
         <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v" class="row line"><span>{{ n }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
-        <div v-if="cardRec(sheet.r)" class="line" style="border-top:2px dashed var(--dash)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
+        <div v-if="cardRec(sheet.r)" class="line" style="border-top:1px dashed var(--dash)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
           <div v-if="!sheet.r.refund" class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button v-if="canShift(sheet.r)" class="soft" @click="shiftBill(sheet.r)">{{ sheet.r.next ? '移回原來的帳單' : '移到下一期帳單' }}</button><button v-if="!sheet.r.plan" class="soft" @click="openPlan(sheet.r)">分期付款</button><template v-else><button v-if="planOf(sheet.r).open" class="soft" @click="endPlan(sheet.r)">提前清還</button><button v-if="!sheet.r.plan.early" class="soft" @click="openPlan(sheet.r)">修改分期</button><button class="soft warn" @click="dropPlan(sheet.r)">取消分期</button></template></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><template v-if="sheet.r.refund"><button class="cta" @click="openRefund(sheet.r, sheet.r)">修改退款</button></template><template v-else><button class="soft" @click="fillFrom(sheet.r, false)">再記一筆</button><button class="cta" @click="fillFrom(sheet.r, true)">修改</button><button class="soft" @click="addTpl(sheet.r)">加入快捷</button><button class="soft" @click="openRefund(sheet.r, null)">記錄退款</button></template><button class="soft warn" @click="removeRecord(sheet.r)">刪除紀錄</button><button class="soft" @click="sheet = null">關閉</button></div>
       </template>
