@@ -85,7 +85,7 @@ There is no build step.
 | `index.html` | The whole app |
 | `sw.js` | Makes it work offline |
 | `vue-3.3.4.js` | The Vue library |
-| `manifest.json`, `icon-192.png`, `icon-512.png` | Home screen name and icons |
+| `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Home screen name and icons |
 
 If you change the icons, `manifest.json` or the Vue file, also change the cache name in `sw.js` so that phones download the new files.
 
