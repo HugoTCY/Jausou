@@ -1,6 +1,6 @@
 // 離線支援：有網絡時取最新版本，沒有網絡或網絡太慢時使用已儲存的版本。
 // 帳目儲存在 localStorage，不經這裏處理。
-const CACHE = 'jausou-3';
+const CACHE = 'jausou-4';
 const FILES = ['./', 'vue-3.3.4.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

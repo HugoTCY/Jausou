@@ -3,16 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#15436b">
+<meta name="theme-color" content="#19334c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>找數</title>
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Noto+Sans+HK:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+HK:wght@400;500;700&display=swap">
 <style>
-:root { --navy:#15436b; --deep:#0a2c4a; --ink:#0f2d49; --card:#f3f8fc; --sky:#8cc6ea; --pale:#b9d9ee; --pink:#b01e5b; --mute:#48627a; --edge:#5d8db5; --dash:#b9cfe0; --on-navy:#d5e7f5; }
+:root { --navy:#19334c; --ink:#19334c; --paper:#f8f5ed; --card:#fffdf8; --fill:#ece6d9; --line:#ddd5c5; --ctl:#b0a693; --mute:#5b6670; --pink:#96364e; --copper:#b87346; --cream:#e9e3d5; --hedge:#6d8193; --title:'LXGW WenKai TC','Noto Sans HK',sans-serif; }
+/* 深藍只用於頁首、頁尾和轉盤；內容用米白底、細分隔線；酒紅只用於主要按鈕和正在輸入的位置 */
 * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent; }
 html, body { height:100%; margin:0; background:var(--navy); overscroll-behavior:none; }
 body { color:var(--ink); font:16px/1.45 'Noto Sans HK','PingFang HK',sans-serif; }
@@ -20,46 +21,45 @@ body { color:var(--ink); font:16px/1.45 'Noto Sans HK','PingFang HK',sans-serif;
 button, input, select { font:inherit; color:inherit; margin:0; }
 button { border:0; padding:0; background:none; cursor:pointer; touch-action:manipulation; }
 button:disabled { opacity:.45; cursor:default; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #ff8fbc; outline-offset:2px; }
-h1 { margin:0; font-size:26px; line-height:1.2; font-weight:900; color:#fff; }
-h2 { margin:18px 0 10px; font-size:17px; font-weight:400; color:#fff; }
-.num { font-family:'B612','Noto Sans HK',sans-serif; font-weight:700; font-variant-numeric:tabular-nums; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #d0708a; outline-offset:2px; }
+h1 { margin:0; font:700 28px/1.2 var(--title); }
+h2 { margin:24px 0 8px; font:700 19px/1.3 var(--title); }
+.num { font-weight:700; font-variant-numeric:tabular-nums; }
 .mute { color:var(--mute); font-size:14px; }
 header .seg { flex:1; margin:0; }
-.main-add { display:block; width:100%; min-height:58px; margin-bottom:14px; border-radius:16px; background:var(--pink); color:#fff; font-size:20px; font-weight:900; }
-.day { display:flex; justify-content:space-between; gap:12px; margin:14px 2px 6px; color:var(--on-navy); font-size:15px; }
+.main-add { display:block; width:100%; min-height:54px; margin-bottom:18px; border-radius:8px; background:var(--pink); color:#fff; font-size:18px; font-weight:700; }
+.day { display:flex; justify-content:space-between; gap:12px; margin:18px 0 0; padding-bottom:6px; border-bottom:1px solid var(--line); color:var(--mute); font-size:15px; }
 .quick { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
-.quick button { min-height:44px; max-width:100%; padding:0 14px; border:1px solid var(--edge); border-radius:22px; color:#fff; overflow-wrap:anywhere; }
+.quick button { min-height:44px; max-width:100%; padding:0 14px; border:1px solid var(--ctl); border-radius:22px; overflow-wrap:anywhere; }
 .catrow { display:grid; grid-template-columns:minmax(0,1fr) 112px 44px; gap:8px; margin-bottom:8px; }
-.pay { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; margin-top:8px; color:#fff; }
-.check { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; color:#fff; font-size:15px; text-align:left; }
-.check i { flex:none; width:24px; height:24px; border:2px solid var(--sky); border-radius:6px; font-style:normal; line-height:20px; text-align:center; font-weight:900; }
+.pay { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; margin-top:8px; }
+.check { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; font-size:15px; text-align:left; }
+.check i { flex:none; width:24px; height:24px; border:1px solid var(--ctl); border-radius:6px; background:var(--card); font-style:normal; line-height:20px; text-align:center; font-weight:700; }
 .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
 .cal > span { font-size:14px; color:var(--mute); }
 .cal button { min-height:56px; border-radius:8px; font-size:15px; line-height:1.25; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:4px; }
 .cal .now { box-shadow:inset 0 0 0 2px var(--pink); }
 .cal .num { font-size:14px; letter-spacing:-.6px; }
-.l1 { background:#dcebf6; } .l2 { background:#b9d9ee; } .l3 { background:#8cc6ea; } .l4 { background:#62abd9; }
+.l1 { background:#f3eadd; } .l2 { background:#ead6c0; } .l3 { background:#dfba98; } .l4 { background:#d0a077; }
 .marks { display:flex; gap:3px; height:8px; }
 .marks i { width:7px; height:7px; border-radius:50%; background:var(--pink); }
-.marks i.in, .key i.in { border-radius:1px; background:#0f2d49; }
+.marks i.in, .key i.in { border-radius:1px; background:var(--ink); }
 .key { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:14px; }
 .key i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--pink); margin-right:5px; }
 .cols { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin-top:10px; }
 .cols button { display:flex; flex-direction:column; border-radius:10px; padding:6px 0 4px; font-size:14px; }
-.cols button[aria-pressed=true] { background:#dcebf6; font-weight:700; }
-.cols .plot { height:130px; display:flex; align-items:flex-end; justify-content:center; gap:2px; border-bottom:2px solid var(--dash); margin-bottom:4px; }
+.cols button[aria-pressed=true] { background:var(--fill); font-weight:700; }
+.cols .plot { height:130px; display:flex; align-items:flex-end; justify-content:center; gap:2px; border-bottom:1px solid var(--ctl); margin-bottom:4px; }
 .cols .plot i { width:16px; border-radius:4px 4px 0 0; }
-.o { background:var(--pink); } .n { background:#2f86c4; }
-.key i.sq { border-radius:3px; } .key i.n { background:#2f86c4; }
-.goal { height:10px; border-radius:5px; background:var(--dash); overflow:hidden; margin-top:8px; }
-.goal i { display:block; height:100%; background:#2f86c4; }
+.o { background:var(--pink); } .n { background:#2f7fae; }
+.key i.sq { border-radius:3px; } .key i.n { background:#2f7fae; }
+.goal { height:8px; border-radius:4px; background:var(--fill); overflow:hidden; margin-top:8px; }
+.goal i { display:block; height:100%; background:var(--copper); }
 .gridtwo { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .when { display:grid; grid-template-columns:64px 64px minmax(0,1fr); gap:8px; margin-top:8px; }
-.when button { height:44px; border:1px solid var(--edge); border-radius:12px; color:#fff; font-weight:500; }
-.when button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
+.when button { height:44px; border:1px solid var(--ctl); border-radius:8px; font-weight:500; }
 .amount .val .gap { color:var(--ink); }
-.amount .val .gap.warn { color:#a3154f; }
+.amount .val .gap.warn { color:#a02a3a; }
 .pad small { display:block; font:700 14px/15px 'Noto Sans HK',sans-serif; }
 .pad .two { font-size:16px; line-height:17px; }
 .pad.shut { grid-template-columns:1fr; }
@@ -68,106 +68,106 @@ header .seg { flex:1; margin:0; }
 .break { overflow-wrap:anywhere; }
 
 #app { position:relative; display:flex; flex-direction:column; height:100vh; height:100dvh; max-width:480px; margin:0 auto; overflow:hidden; padding-top:env(safe-area-inset-top); }
-.waves { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-header { position:relative; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 20px 10px; color:#fff; }
-header b { font-size:32px; line-height:44px; font-weight:900; flex:none; }
-.pill { min-height:44px; padding:0 14px; border:1px solid var(--edge); border-radius:22px; font-weight:500; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webkit-overflow-scrolling:touch; }
-.head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--on-navy); }
-.head h1 { flex:none; }
+.waves { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; stroke:#23425f; }
+header { position:relative; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 20px; color:#fff; }
+header b { font:700 30px/44px var(--title); flex:none; }
+.pill { min-height:44px; padding:0 14px; border:1px solid var(--ctl); border-radius:22px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+header .pill, header .seg { border-color:var(--hedge); }
+main { position:relative; flex:1; overflow-y:auto; padding:16px 20px 20px; background:var(--paper); -webkit-overflow-scrolling:touch; }
+.head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--mute); }
+.head h1, .head h2 { flex:none; color:var(--ink); }
+.date { border:2px solid var(--pink); border-radius:6px; padding:3px 10px; color:var(--pink); font:700 16px/1.3 var(--title); transform:rotate(-4deg); }
 header b + .pill { margin-left:auto; }
 header .gear { margin-left:-8px; }
 .gear { flex:none; width:44px; padding:0; display:flex; align-items:center; justify-content:center; }
-.gear[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
+.gear[aria-pressed=true] { background:var(--paper); border-color:var(--paper); color:var(--ink); }
 .head .row .pill { flex:none; width:44px; padding:0; }
-.card { background:var(--card); border-radius:14px; padding:4px 16px; }
-.card + .card { margin-top:14px; }
-.line { padding:10px 0; border-bottom:1px dashed var(--dash); }
-.line:last-child { border-bottom:0; }
-.big { font-size:50px; line-height:1.15; letter-spacing:-1px; overflow-wrap:anywhere; }
-.bar { height:12px; border-radius:6px; background:#2f86c4; margin-top:5px; }
-.track { height:12px; border-radius:6px; background:var(--card); overflow:hidden; margin:9px 0; }
-.track i { display:block; height:100%; background:var(--pink); }
-.hero { background:var(--card); border-radius:18px; overflow:hidden; margin-bottom:14px; }
-.hero > div { padding:13px 18px 15px; }
-.hero .budget { background:var(--sky); }
+.card { padding:4px 0; }
+h2 + .card { border-top:1px solid var(--line); }
+.day + .card { padding-top:0; }
+.note { padding:12px 16px; margin-bottom:18px; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+.card + .card { margin-top:18px; }
+.line { padding:12px 0; border-bottom:1px solid var(--line); }
+.note .line:last-child, .sheet .line:last-child { border-bottom:0; }
+.big { font-size:58px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; }
+.bar { height:8px; border-radius:4px; background:var(--copper); margin-top:5px; }
+.track { height:8px; border-radius:4px; background:var(--fill); overflow:hidden; margin:10px 0 8px; }
+.track i { display:block; height:100%; background:var(--copper); }
+.hero { margin-bottom:18px; }
+.hero .budget { border-top:3px double var(--ctl); margin-top:8px; padding-top:12px; }
 /* 切換帳簿範圍時，保持這個方框的高度不變 */
 .hold { position:relative; }
 .hold .off { visibility:hidden; }
 .hold > span { position:absolute; inset:0; display:flex; align-items:center; }
-
-.seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:1px solid var(--edge); border-radius:12px; overflow:hidden; margin-bottom:10px; }
+.seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:1px solid var(--ctl); border-radius:8px; overflow:hidden; margin-bottom:12px; }
 .tabs { font-size:15px; }
-.seg button { height:44px; font-weight:500; color:var(--on-navy); }
-.when button[aria-pressed=true], .cats button[aria-pressed=true], .soft[aria-pressed=true], .seg button[aria-pressed=true] { font-weight:700; }
-.seg button[aria-pressed=true] { background:var(--sky); color:var(--ink); }
-.cats { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
-.cats button { flex:1 1 40px; min-width:max-content; padding:0 3px; height:44px; border:1px solid var(--edge); border-radius:12px; color:#fff; font-weight:500; }
-.cats button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
-.amount { margin-top:4px; position:sticky; top:0; z-index:5; box-shadow:0 0 0 5px var(--navy); display:flex; align-items:center; gap:10px; min-height:70px; background:var(--card); border:3px solid transparent; border-radius:16px; padding:6px 12px; }
+.seg button { height:44px; font-weight:500; color:var(--mute); }
+header .seg button { color:var(--cream); }
+.when button[aria-pressed=true], .cats button[aria-pressed=true], .chips button[aria-pressed=true], .soft[aria-pressed=true], .seg button[aria-pressed=true] { background:var(--navy); border-color:var(--navy); color:#fff; font-weight:700; }
+header .seg button[aria-pressed=true] { background:var(--paper); color:var(--ink); }
+.cats { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.cats button { flex:1 1 40px; min-width:max-content; padding:0 3px; height:44px; border:1px solid var(--ctl); border-radius:8px; font-weight:500; }
+.amount { position:sticky; top:-16px; z-index:5; margin-top:-8px; display:flex; align-items:center; gap:10px; min-height:70px; padding:8px 0; background:var(--paper); border-bottom:2px solid var(--line); }
 .amount.on, .who.on, .item.on { border-color:var(--pink); }
-.amount .val { flex:1; text-align:left; font-size:36px; line-height:1.1; letter-spacing:-1px; overflow-wrap:anywhere; min-height:50px; }
+.amount .val { flex:1; text-align:left; font-size:42px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; min-height:50px; }
 .amount .val small { display:block; font-size:14px; letter-spacing:0; color:var(--mute); }
-.cur { height:44px; padding:0 10px; border-radius:10px; background:var(--pale); font-weight:700; }
-.stamp { min-height:44px; padding:0 10px; border:3px double var(--pink); border-radius:10px; color:var(--pink); font-weight:700; transform:rotate(-4deg); }
+.cur { height:44px; padding:0 10px; border-radius:8px; background:var(--fill); font-weight:700; }
+.stamp { min-height:44px; padding:0 10px; border:3px double var(--pink); border-radius:8px; color:var(--pink); font-weight:700; transform:rotate(-4deg); }
 .stamp select { border:0; background:none; font-weight:700; height:38px; max-width:92px; color:var(--pink); }
-.field { width:100%; height:44px; padding:0 12px; font-size:16px; color:var(--ink); background:var(--card); border:1px solid #8db4d1; border-radius:12px; }
-.tip .soft { border-color:var(--edge); color:#fff; flex:none; }
-.tip .soft[aria-pressed=true] { border-color:var(--sky); color:var(--ink); }
-.tip { align-items:center; display:flex; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:15px; color:var(--on-navy); }
-.tip b { color:#fff; text-align:right; }
-.who { scroll-margin:84px 0 8px; display:flex; align-items:center; gap:8px; min-height:48px; border:2px solid transparent; border-radius:8px; padding:0 8px; }
+.field { width:100%; height:44px; padding:0 12px; font-size:16px; color:var(--ink); background:var(--card); border:1px solid var(--ctl); border-radius:8px; }
+.tip .soft { flex:none; }
+.tip { align-items:center; display:flex; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:15px; color:var(--mute); }
+.tip b { color:var(--ink); text-align:right; }
+.who { scroll-margin:84px 0 8px; display:flex; align-items:center; gap:8px; min-height:46px; border-bottom:1px solid var(--line); }
+.who.on { box-shadow:inset 0 -1px var(--pink); }
 .who .name { flex:1; min-height:44px; text-align:left; font-weight:700; overflow-wrap:anywhere; }
-.who .off { text-decoration:line-through; color:#5a7185; }
-.step { width:44px; height:44px; border-radius:10px; background:var(--pale); font-size:22px; }
-.item { border:2px solid transparent; border-radius:10px; padding:6px 8px; }
-.item input { flex:1; height:44px; border:0; border-bottom:2px solid var(--dash); background:none; border-radius:0; }
+.who .off { text-decoration:line-through; color:var(--mute); }
+.step { width:44px; height:44px; border-radius:8px; background:var(--fill); font-size:22px; }
+.item { border-bottom:1px solid var(--line); padding:8px 0; }
+.item input { flex:1; height:44px; border:0; border-bottom:1px solid var(--ctl); background:none; border-radius:0; }
 .item .price { min-width:92px; min-height:44px; text-align:right; }
 .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-.chips button { min-height:44px; min-width:44px; padding:0 12px; border:1px solid #8aa5ba; border-radius:12px; }
-.chips button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); }
+.chips button { min-height:44px; min-width:44px; padding:0 12px; border:1px solid var(--ctl); border-radius:8px; }
 .add { width:100%; min-height:44px; color:var(--pink); font-weight:700; }
-.cta { min-height:48px; padding:0 18px; border-radius:12px; background:var(--pink); color:#fff; font-weight:700; }
-.soft { min-height:44px; padding:0 14px; border-radius:12px; border:1px solid #8db4d1; background:transparent; font-weight:500; }
-.slim { position:relative; min-height:30px; margin:-6px 0; padding:0 11px; font-size:14px; border-color:var(--ink); }
+.cta { min-height:48px; padding:0 18px; border-radius:8px; background:var(--pink); color:#fff; font-weight:700; }
+.soft { min-height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--ctl); background:transparent; font-weight:500; }
+.slim { position:relative; min-height:30px; margin:-6px 0; padding:0 11px; font-size:14px; }
 .slim::after { content:''; position:absolute; inset:-8px; }
-.soft[aria-pressed=true] { background:var(--sky); border-color:var(--sky); }
-.warn { color:#a3154f; }
-.pad { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px 20px 0; }
-.pad button { height:44px; height:clamp(38px,5.7dvh,50px); border-radius:12px; background:var(--card); font-size:21px; }
-.pad .fn { background:var(--pale); }
-.pad .go { background:var(--pink); color:#fff; font-size:18px; font-family:inherit; }
-.book { width:100%; text-align:left; background:var(--card); border-radius:16px; padding:12px 12px 12px 18px; margin-bottom:12px; }
-.book.on { background:var(--sky); }
+.warn { color:#a02a3a; }
+.pad { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px 20px; background:var(--paper); border-top:1px solid var(--line); }
+.pad button { height:42px; height:clamp(34px,4.9dvh,44px); border:1px solid var(--line); border-radius:8px; background:var(--card); font-size:19px; }
+.pad .fn { background:var(--fill); }
+.pad .go { background:var(--pink); border-color:var(--pink); color:#fff; font-size:18px; }
+.book { width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px 10px 18px; margin-bottom:10px; }
+.book.on { background:var(--fill); border-color:var(--ctl); box-shadow:inset 5px 0 var(--pink); }
 .book .pick { flex:1; min-height:56px; text-align:left; }
 
-footer { position:relative; height:calc(82px + env(safe-area-inset-bottom)); flex:none; display:grid; grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr); gap:10px; padding:8px 12px 0; align-items:start; }
-footer > :not(.handle) { height:66px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.35; color:var(--on-navy); }
+footer { position:relative; height:calc(78px + env(safe-area-inset-bottom)); flex:none; display:grid; grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr); gap:10px; padding:8px 12px 0; align-items:start; }
+footer > :not(.handle) { height:62px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.35; color:var(--cream); }
 footer button:not(.handle) { font-weight:700; color:#fff; }
-.handle { width:66px; height:66px; border-radius:50%; background:var(--pink); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; line-height:17px; font-weight:700; touch-action:none; box-shadow:0 0 0 5px var(--navy); }
+.handle { width:62px; height:62px; border-radius:50%; background:var(--pink); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; line-height:17px; font-weight:700; touch-action:none; box-shadow:0 0 0 4px var(--navy); }
 svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
-.shade { position:absolute; inset:0; z-index:20; width:100%; background:linear-gradient(rgba(8,32,54,.8) 40%,rgba(8,32,54,.98) 74%); cursor:default; }
+.shade { position:absolute; inset:0; z-index:20; width:100%; background:linear-gradient(rgba(13,29,45,.8) 40%,rgba(13,29,45,.98) 74%); cursor:default; }
 .wheel { position:absolute; z-index:21; left:50%; bottom:env(safe-area-inset-bottom); width:390px; height:252px; margin-left:-195px; transform-origin:50% 100%; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; }
-.wheel .slot { position:absolute; left:156px; top:35px; width:78px; height:78px; border-radius:50%; background:var(--pale); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:15px; line-height:18px; font-weight:700; touch-action:none; transition:transform .32s cubic-bezier(.2,.8,.3,1.1), opacity .2s; }
+.wheel .slot { position:absolute; left:156px; top:35px; width:78px; height:78px; border-radius:50%; background:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:15px; line-height:18px; font-weight:700; touch-action:none; transition:transform .32s cubic-bezier(.2,.8,.3,1.1), opacity .2s; }
 .wheel.drag .slot { transition:none; }
-.wheel .slot.on { background:var(--pink); color:#fff; box-shadow:inset 0 0 0 2.5px #fff, inset 0 0 0 6px var(--pink), inset 0 0 0 7.5px #fff; }
-.wheel .close { position:absolute; left:169px; top:186px; width:52px; height:52px; border-radius:50%; border:2px solid var(--sky); color:#fff; display:grid; place-items:center; }
-
-.back { position:absolute; inset:0; z-index:30; background:rgba(8,32,54,.72); display:flex; align-items:flex-end; }
-.sheet { width:100%; max-height:88%; overflow-y:auto; background:var(--card); border-radius:20px 20px 0 0; padding:18px 20px calc(20px + env(safe-area-inset-bottom)); }
-.sheet h3 { margin:0; font-size:21px; font-weight:900; overflow-wrap:anywhere; }
+.wheel .slot.on { background:var(--pink); color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.7); }
+.wheel .close { position:absolute; left:169px; top:186px; width:52px; height:52px; border-radius:50%; border:1px solid var(--hedge); color:#fff; display:grid; place-items:center; }
+.back { position:absolute; inset:0; z-index:30; background:rgba(13,29,45,.72); display:flex; align-items:flex-end; }
+.sheet { width:100%; max-height:88%; overflow-y:auto; background:var(--card); border-radius:14px 14px 0 0; padding:18px 20px calc(20px + env(safe-area-inset-bottom)); }
+.sheet h3 { margin:0; font:700 23px/1.3 var(--title); overflow-wrap:anywhere; }
 .sheet label, .sheet .lab { display:block; margin:16px 0 6px; font-weight:700; }
-.toast { position:absolute; z-index:40; left:20px; right:20px; bottom:calc(98px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:4px 16px; border-radius:14px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.35); font-weight:700; }
+.toast { position:absolute; z-index:40; left:20px; right:20px; bottom:calc(98px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:4px 16px; border-radius:8px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.35); font-weight:700; }
 .toast.low { bottom:calc(14px + env(safe-area-inset-bottom)); }
 .toast button { flex:none; min-height:44px; padding:0 8px; color:var(--pink); font-weight:700; }
-@media (max-width:360px) { .amount { gap:6px; padding:6px 8px; } .amount .val { font-size:28px; } .stamp { padding:0 6px; } .stamp select { max-width:64px; } }
+@media (max-width:360px) { .amount { gap:6px; } .amount .val { font-size:28px; } .stamp { padding:0 6px; } .stamp select { max-width:64px; } }
 @media (prefers-reduced-motion:reduce) { .wheel .slot { transition:none; } }
 </style>
 </head>
 <body>
 <p id="fail" hidden style="padding:80px 24px;color:#fff;font-size:18px">未能載入程式所需的檔案，請檢查網絡後重新開啟。你的紀錄仍安全儲存在此裝置。</p>
 <div id="app" v-cloak>
-  <svg class="waves" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#1c4f7c" stroke-width="1.5" aria-hidden="true">
+  <svg class="waves" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" fill="none" stroke-width="1.5" aria-hidden="true">
     <path v-for="y in 30" :key="y" :d="`M-20 ${y*28} C70 ${y*28-46} 130 ${y*28+46} 210 ${y*28} S340 ${y*28-46} 420 ${y*28}`"></path>
   </svg>
 
@@ -180,7 +180,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
   <main ref="main" :inert="covered">
     <!-- 尚未知道使用者是哪位成員 -->
-    <div v-if="!led.me && tab !== 1 && tab < 5" class="card" style="padding:14px 16px;margin-bottom:14px">
+    <div v-if="!led.me && tab !== 1 && tab < 5" class="note">
       <b>你是哪一位？</b>
       <div class="mute">選擇後，才能計算你的支出和份額。</div>
       <div class="chips"><button v-for="n in led.members" :key="n" @click="led.me = n">{{ n }}</button>
@@ -189,7 +189,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
     <!-- 今日 -->
     <template v-if="tab === 0">
-      <div class="head"><h1>今日</h1><span>{{ dayText(now) }}</span></div>
+      <div class="head"><h1>今日</h1><span class="date">{{ dayText(now) }}</span></div>
       <div v-if="db.ledgers.length > 1" class="seg" role="group" aria-label="顯示範圍"><button :aria-pressed="!db.allBooks" @click="db.allBooks = false">目前帳簿</button><button :aria-pressed="db.allBooks" @click="db.allBooks = true">全部帳簿</button></div>
       <div class="hero">
         <div><div class="mute">今日支出</div><div class="big num">{{ hkd(todaySpent) }}</div></div>
@@ -198,12 +198,12 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
           <div v-if="budgetAt(led, thisMonth).total" class="hold"><div :class="{off: all}"><div class="track"><i :style="{width: (avail > 0 ? Math.min(100, monthSum(thisMonth) / avail * 100) : 100) + '%'}"></i></div>
           <div class="row"><span>{{ leftText }}</span><span>{{ perDayText }}</span></div>
           <div v-if="fixedSum(thisMonth)" style="font-size:14px;margin-top:4px">已扣除{{ W }}所有固定支出 {{ hkd(fixedSum(thisMonth)) }}</div></div><span v-if="all">預算按帳簿計算，切換到目前帳簿查看</span></div>
-          <div v-if="db.money" class="row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--edge)"><template v-if="whole"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></template><span v-else>收入請到全部帳簿查看</span></div>
+          <div v-if="db.money" class="row" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><template v-if="whole"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></template><span v-else>收入請到全部帳簿查看</span></div>
         </div>
       </div>
       <button class="main-add" @click="go(1)">＋ 記帳</button>
       <div v-if="led.tpls.length" class="quick" role="group" aria-label="快捷記帳"><button v-for="t in led.tpls" :key="t.id" @click="useTpl(t)">{{ t.name }} <span class="num">{{ money(t.rec.total, t.rec.cur) }}</span></button><button style="border-style:dashed" @click="sheet = {kind:'tpls'}">管理快捷</button></div>
-      <div v-if="dues.length || cardDues.length || owed.get || owed.give || alerts.length || needBackup" class="card" style="margin-bottom:14px;padding-top:10px">
+      <div v-if="dues.length || cardDues.length || owed.get || owed.give || alerts.length || needBackup" class="note">
         <b>待處理</b>
         <div v-if="dues.length" class="row line"><span>{{ dues.length }} 筆固定支出待確認</span><button class="soft" @click="sheet = {kind:'due', w: defaultW('HKD')}">確認</button></div>
         <div v-for="c in cardDues" :key="c.w.id" class="row line"><span class="break">{{ c.w.name }}{{ dateKey(c.due) < dateKey(now) ? '已過還款日' : dateKey(c.due) === dateKey(now) ? '今日還款' : ' ' + dayText(c.due.getTime()) + '還款' }}<br><b class="num" :class="{warn: dateKey(c.due) < dateKey(now)}">{{ money(c.billed, c.w.cur) }}</b></span><button class="soft" @click="payCard(c.w)">還卡數</button></div>
@@ -248,7 +248,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-if="f.type === 'split'">
         <div class="seg" style="font-size:15px"><button v-for="(h, i) in HOWS" :key="h" :aria-pressed="f.how === i" @click="setHow(i)">{{ h }}</button></div>
         <div class="tip"><button v-if="f.how === 2 && unset.length > 1 && sum > 0" class="soft" :aria-pressed="f.rest" @click="f.rest = !f.rest">餘額平分</button><span v-else>{{ TIPS[f.how] }}</span><b v-if="led.me && !problem">我的份額 {{ money(shares[led.me] || 0, f.cur) }}</b></div>
-        <div class="card" style="padding:4px 6px">
+        <div class="card" style="padding:4px 0">
           <template v-if="f.how < 3">
             <div v-for="n in names" :key="n" :data-who="n" class="who" :class="{on: field === 'fix:' + n}">
               <button class="name" :aria-pressed="f.how === 0 ? f.off[n] !== true : null" @click="tapWho(n)"><span :class="{off: f.how === 0 && f.off[n]}">{{ n }}</span>
@@ -266,7 +266,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
             </div>
             <button class="add" @click="addItem">加一項</button>
           </template>
-          <form class="row" style="padding:6px 4px;border-top:1px dashed var(--dash);gap:8px" @submit.prevent="addMember(led)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
+          <form class="row" style="padding:10px 0;gap:8px" @submit.prevent="addMember(led)"><input class="field grow" v-model="newName" maxlength="12" placeholder="新成員姓名" aria-label="新成員姓名"><button class="soft">新增</button></form>
         </div>
       </template>
     </template>
@@ -285,7 +285,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <button v-if="led.records.length" class="pill" style="width:100%;margin-top:12px" @click="sheet = {kind:'report'}">帳簿報告</button>
       <template v-if="led.pays.length"><h2>已還款</h2><div class="card">
         <div v-for="p in led.pays" :key="p.id" class="row line"><span class="grow break">{{ p.from }} 還給 {{ p.to }}<br><span class="mute">{{ dayText(p.at) }}{{ p.how ? '　' + p.how : '' }}</span></span><span class="num">{{ money(p.amt, sCur) }}</span><button class="soft" @click="openPay(p, p)">修改</button></div></div>
-        <p style="color:var(--on-navy);font-size:15px">已有還款紀錄，結算貨幣和匯率會維持不變。</p></template>
+        <p style="color:var(--mute);font-size:15px">已有還款紀錄，結算貨幣和匯率會維持不變。</p></template>
       <template v-if="people.length"><h2>成員帳目</h2><div class="card">
         <div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ p.name }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span class="num" :class="{warn: p.net < -EPS[sCur]}">{{ p.net > EPS[sCur] ? '應收 ' : p.net < -EPS[sCur] ? '應付 ' : '' }}{{ Math.abs(p.net) > EPS[sCur] ? money(Math.abs(p.net), sCur) : '已結清' }}</span></div>
         <div class="row line"><b>全體分帳總額</b><b class="num">{{ money(groupTotal, sCur) }}</b></div></div></template>
@@ -295,26 +295,26 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <template v-else-if="tab === 3">
       <div class="head"><h1>統計</h1><span class="row" style="gap:4px"><button class="pill" :aria-label="db.startDay === 1 ? '上一個月' : '上一期'" @click="month = shiftMonth(month, -1)">‹</button><span style="min-width:96px;text-align:center">{{ monthText(month) }}</span><button class="pill" :aria-label="db.startDay === 1 ? '下一個月' : '下一期'" :disabled="month >= thisMonth" @click="month = shiftMonth(month, 1)">›</button></span></div>
       <div v-if="db.ledgers.length > 1" class="seg" role="group" aria-label="顯示範圍"><button :aria-pressed="!db.allBooks" @click="db.allBooks = false">目前帳簿</button><button :aria-pressed="db.allBooks" @click="db.allBooks = true">全部帳簿</button></div>
-      <div class="card" style="padding:14px 18px"><div class="mute">我的支出</div><div class="num" style="font-size:40px;line-height:1.2">{{ hkd(viewSum(month)) }}</div>
+      <div class="card" style="padding:14px 0"><div class="mute">我的支出</div><div class="num" style="font-size:40px;line-height:1.2">{{ hkd(viewSum(month)) }}</div>
         <div v-if="db.money && whole"><div class="row"><span>收入</span><span class="num">{{ hkd(incomeIn(month)) }}</span></div><div class="row"><b>淨結餘</b><b class="num" :class="{warn: incomeIn(month) < viewSum(month)}">{{ hkd(incomeIn(month) - viewSum(month)) }}</b></div></div>
         <p v-else-if="db.money" class="mute" style="margin:4px 0">收入由所有帳簿共用，選「全部帳簿」可查看淨結餘。</p>
         <div v-if="!all && budgetAt(led, month).total">預算 {{ hkd(availIn(month)) }}<template v-if="carry(month)">（包括上期{{ carry(month) > 0 ? '結餘' : '超支' }} {{ hkd(Math.abs(carry(month))) }}）</template>，{{ gapText(availIn(month) - monthSum(month)) }}</div><div v-if="!all && budgetAt(led, month).total && month === thisMonth">{{ perDayText }}</div></div>
       <div class="seg tabs" role="group" aria-label="統計內容" style="margin-top:14px"><button v-for="(v, i) in VIEWS" :key="v" :aria-pressed="view === i" @click="view = i">{{ v }}</button></div>
       <template v-if="view === 0">
-      <div class="card" style="padding:10px 18px"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / (catSums[0].v || 1) * 100) + '%'}"></div><div v-if="c.cap" class="mute" :class="{warn: c.v > c.cap}" style="margin-top:3px">預算 {{ hkd(c.cap) }}，{{ gapText(c.cap - c.v) }}</div></div><p v-if="!catSums.length">{{ db.startDay === 1 ? '這個月' : '這一期' }}沒有支出。</p></div>
-        <div class="card" style="padding:12px 18px"><b>與{{ versus.word }}比較</b><p style="margin:4px 0">{{ versusText }}</p>
+      <div class="card" style="padding:10px 0"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / (catSums[0].v || 1) * 100) + '%'}"></div><div v-if="c.cap" class="mute" :class="{warn: c.v > c.cap}" style="margin-top:3px">預算 {{ hkd(c.cap) }}，{{ gapText(c.cap - c.v) }}</div></div><p v-if="!catSums.length">{{ db.startDay === 1 ? '這個月' : '這一期' }}沒有支出。</p></div>
+        <div class="card" style="padding:12px 0"><b>與{{ versus.word }}比較</b><p style="margin:4px 0">{{ versusText }}</p>
           <template v-if="versus.has"><div v-for="x in versus.rows.slice(0, 5)" :key="x.name" class="row line"><span class="break">{{ x.name }}</span><span class="num">{{ x.d > 0 ? '多 ' : '少 ' }}{{ hkd(Math.abs(x.d)) }}</span></div></template></div>
       </template>
 
       <template v-else-if="view === 1">
-        <div class="card" style="padding:10px 6px"><div class="cal"><span v-for="d in '日一二三四五六'" :key="d">{{ d }}</span>
+        <div class="card" style="padding:10px 0"><div class="cal"><span v-for="d in '日一二三四五六'" :key="d">{{ d }}</span>
           <template v-for="c in dayCells" :key="c.key"><span v-if="!c.n"></span>
             <button v-else :class="['l' + c.lvl, {now: c.key === dateKey(now)}]" :aria-label="Number(c.key.slice(5, 7)) + '月' + c.n + '日，支出 ' + hkd(c.v) + (c.bill ? '，有固定支出' : '') + (c.inc ? '，有收入' : '')" @click="sheet = {kind:'day', k: c.key}">{{ c.n }}<span class="marks"><i v-if="c.bill"></i><i v-if="c.inc" class="in"></i></span><span class="num">{{ tiny(c.v) }}</span></button></template></div></div>
-        <div class="card key" style="padding:12px 16px"><span><i></i>固定支出</span><span v-if="db.money && whole"><i class="in"></i>收入</span><span>顏色愈深，支出愈多。金額為 HKD，點選日期可查看紀錄。</span></div>
+        <div class="card key" style="padding:12px 0"><span><i></i>固定支出</span><span v-if="db.money && whole"><i class="in"></i>收入</span><span>顏色愈深，支出愈多。金額為 HKD，點選日期可查看紀錄。</span></div>
       </template>
 
       <template v-else-if="view === 2">
-        <div class="card" style="padding:12px 14px"><b>最近六{{ db.startDay === 1 ? '個月' : '期' }}</b>
+        <div class="card" style="padding:12px 0"><b>最近六{{ db.startDay === 1 ? '個月' : '期' }}</b>
           <div role="status" style="margin-top:4px">{{ monthText(picked.p) }}<br>支出 <b class="num">{{ hkd(picked.out) }}</b><template v-if="db.money && whole">　收入 <b class="num">{{ hkd(picked.in) }}</b></template></div>
           <div class="cols"><button v-for="x in trend.list" :key="x.p" :aria-pressed="picked.p === x.p" :aria-label="monthText(x.p) + '，支出 ' + hkd(x.out) + (db.money && whole ? '，收入 ' + hkd(x.in) : '')" @click="pickP = x.p"><span class="plot"><i class="o" :style="{height: Math.max(0, x.out) / trend.max * 100 + '%'}"></i><i v-if="db.money && whole" class="n" :style="{height: x.in / trend.max * 100 + '%'}"></i></span>{{ Number(x.p.slice(5)) }}月</button></div>
           <div v-if="db.money && whole" class="key" style="margin-top:8px"><span><i class="sq"></i>支出</span><span><i class="sq n"></i>收入</span></div>
@@ -323,7 +323,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </template>
 
       <template v-else>
-        <div class="card" style="padding:12px 16px"><b>{{ digest.title }}</b><div v-for="x in digest.rows" :key="x[0]" class="row line"><span style="flex:none">{{ x[0] }}</span><span class="break" style="text-align:right;font-weight:700">{{ x[1] }}</span></div><p style="margin:8px 0 0">{{ versusText }}</p></div>
+        <div class="card" style="padding:12px 0"><b>{{ digest.title }}</b><div v-for="x in digest.rows" :key="x[0]" class="row line"><span style="flex:none">{{ x[0] }}</span><span class="break" style="text-align:right;font-weight:700">{{ x[1] }}</span></div><p style="margin:8px 0 0">{{ versusText }}</p></div>
         <div class="gridtwo" style="margin-top:12px"><button class="pill" @click="copyDigest">複製摘要</button><button class="pill" @click="openCsv(month)">匯出 CSV</button></div>
       </template>
     </template>
@@ -371,8 +371,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <template v-else-if="tab === 5">
       <div class="head"><h1>帳簿</h1><span>點選以切換</span></div>
       <div v-for="l in db.ledgers" :key="l.id" class="book row" :class="{on: l.id === db.active}">
-        <button class="pick" :aria-pressed="l.id === db.active" @click="switchBook(l)"><span class="break" style="font-size:21px;font-weight:900">{{ l.name }}</span><br><span style="font-size:15px">{{ l.records.length }} 項紀錄{{ budgetAt(l, thisMonth).total ? '，預算 ' + hkd(budgetAt(l, thisMonth).total) : '' }}</span></button>
-        <button class="soft" style="border-color:var(--ink)" :aria-label="l.name + '設定'" @click="openBook(l)">設定</button>
+        <button class="pick" :aria-pressed="l.id === db.active" @click="switchBook(l)"><span class="break" style="font-size:19px;font-weight:700">{{ l.name }}</span><br><span style="font-size:15px">{{ l.records.length }} 項紀錄{{ budgetAt(l, thisMonth).total ? '，預算 ' + hkd(budgetAt(l, thisMonth).total) : '' }}</span></button>
+        <button class="soft" style="flex:none" :aria-label="l.name + '設定'" @click="openBook(l)">設定</button>
       </div>
       <button class="pill" style="width:100%;height:52px;border-style:dashed" @click="newBook">新增帳簿</button>
       <button class="pill" style="width:100%;margin-top:14px" @click="toggleSet">收入、預算週期和備份設定</button>
@@ -390,24 +390,24 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <h2>預算和類別</h2>
       <div class="card"><div v-for="l in db.ledgers" :key="l.id" class="row line"><span class="break"><b>{{ l.name }}</b><br><span class="mute">{{ budgetAt(l, thisMonth).total ? '每期預算 ' + hkd(budgetAt(l, thisMonth).total) : '未設定預算' }}</span></span><button class="soft" style="flex:none" :aria-label="'修改' + l.name + '的預算和類別'" @click="openBook(l)">修改</button></div></div>
       <h2>收入和錢包</h2>
-      <div class="card" style="padding:14px 16px">
+      <div class="card" style="padding:14px 0">
         <div class="row"><b>收入、錢包和信用卡</b><button class="soft" :aria-pressed="db.money" @click="toggleMoney">{{ db.money ? '已啟用' : '啟用' }}</button></div>
         <p class="mute" style="margin:8px 0 0">{{ db.money ? '錢包和收入由所有帳簿共用。轉盤的「固定」已改為「資產」。' : '啟用後可記錄收入、錢包、信用卡、儲蓄目標和借貸。舊紀錄不會影響錢包。' }}</p>
       </div>
       <h2>預算週期</h2>
-      <div class="card" style="padding:14px 16px">
+      <div class="card" style="padding:14px 0">
         <label class="row"><b>每月開始日</b><select class="field" style="width:auto" :value="db.startDay" @change="setStart(Number($event.target.value))" aria-label="每月開始日"><option v-for="d in 31" :key="d" :value="d">{{ d }} 日</option></select></label>
         <p class="mute" style="margin:8px 0 0">可設為發薪日，適用於所有帳簿。現時一期：{{ monthText(thisMonth) }}。{{ db.startDay > 28 ? '沒有這一日的月份，會用該月最後一日。' : '' }}</p>
       </div>
       <h2>備份</h2>
-      <div class="card" style="padding:14px 16px">
+      <div class="card" style="padding:14px 0">
         <b>{{ db.backupAt ? '上次匯出：' + dayText(db.backupAt) : '尚未匯出備份' }}</b>
         <p class="mute" style="margin:4px 0 12px">紀錄只儲存在此裝置的瀏覽器內。備份檔包含所有帳簿，請存放在安全的地方。</p>
         <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="cta" @click="exportAll">匯出備份</button><button class="soft" @click="$refs.file.click()">匯入備份</button><button class="soft" @click="openCsv(thisMonth)">匯出 CSV</button></div>
         <p class="mute" style="margin:10px 0 0">CSV 可用試算表開啟，但不能用來還原資料。</p>
         <input ref="file" type="file" accept=".json,application/json" hidden aria-label="選擇備份檔" @change="importFile">
       </div>
-      <p style="color:var(--on-navy);font-size:14px;text-align:center">第四版　{{ ready ? '已可離線使用' : '離線功能尚未準備好' }}</p>
+      <p style="color:var(--mute);font-size:14px;text-align:center">第四版　{{ ready ? '已可離線使用' : '離線功能尚未準備好' }}</p>
     </template>
   </main>
 
@@ -416,7 +416,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   </div>
 
   <footer :inert="covered">
-    <button v-if="tab === 1" :aria-expanded="!padShut" @click="padShut = !padShut">{{ padShut ? '展開' : '收起' }}計數機</button><span v-else aria-hidden="true">功能選單</span>
+    <button v-if="tab === 1" :aria-expanded="!padShut" @click="togglePad">{{ padShut ? '展開' : '收起' }}計數機</button><span v-else aria-hidden="true">功能選單</span>
     <button class="handle" ref="handle" :aria-label="'打開功能轉盤，目前是' + tabs[tab].name" @click="openWheel" @pointerdown="hy = $event.clientY" @pointermove="pullUp" @pointerup="hy = null" @pointercancel="hy = null">
       <svg class="ic" width="26" height="26" viewBox="0 0 24 24"><path :d="tabs[tab].icon"></path></svg>{{ tabs[tab].name }}</button>
     <span aria-hidden="true">點按或<br>向上拖</span>
@@ -439,7 +439,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:22px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
         <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ sheet.r.payer }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template><template v-if="sheet.r.w && walletBy(sheet.r.w)"><br>錢包：{{ walletBy(sheet.r.w).name }}<template v-if="sheet.r.paid !== undefined">，實際 {{ money(sheet.r.paid, walletBy(sheet.r.w).cur) }}</template></template></p>
         <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v" class="row line"><span>{{ n }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
-        <div v-if="cardRec(sheet.r)" class="line" style="border-top:1px dashed var(--dash)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
+        <div v-if="cardRec(sheet.r)" class="line" style="border-top:1px solid var(--line)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
           <div v-if="!sheet.r.refund" class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button v-if="canShift(sheet.r)" class="soft" @click="shiftBill(sheet.r)">{{ sheet.r.next ? '移回原來的帳單' : '移到下一期帳單' }}</button><button v-if="!sheet.r.plan" class="soft" @click="openPlan(sheet.r)">分期付款</button><template v-else><button v-if="planOf(sheet.r).open" class="soft" @click="endPlan(sheet.r)">提前清還</button><button v-if="!sheet.r.plan.early" class="soft" @click="openPlan(sheet.r)">修改分期</button><button class="soft warn" @click="dropPlan(sheet.r)">取消分期</button></template></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><template v-if="sheet.r.refund"><button class="cta" @click="openRefund(sheet.r, sheet.r)">修改退款</button></template><template v-else><button class="soft" @click="fillFrom(sheet.r, false)">再記一筆</button><button class="cta" @click="fillFrom(sheet.r, true)">修改</button><button class="soft" @click="addTpl(sheet.r)">加入快捷</button><button class="soft" @click="openRefund(sheet.r, null)">記錄退款</button></template><button class="soft warn" @click="removeRecord(sheet.r)">刪除紀錄</button><button class="soft" @click="sheet = null">關閉</button></div>
       </template>
@@ -715,6 +715,7 @@ const FALLBACK = { HKD: 1, JPY: 0.051, KRW: 0.0056, TWD: 0.24 };   // 1 單位�
 const SIGN = { HKD: '$', JPY: '¥', KRW: '₩', TWD: 'NT$' };
 const EPS = { HKD: 0.05, JPY: 0.5, KRW: 0.5, TWD: 0.5 };           // 低於此數視為已結清
 const CATS = ['飲食', '交通', '購物', '家居', '娛樂', '其他'];
+const padPref = () => { try { return localStorage.getItem('js_pad') === 'shut'; } catch (e) { return false; } };
 const TABS = [
   { name: '今日', icon: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15h6' },
   { name: '記帳', icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3' },
@@ -1024,7 +1025,7 @@ else Vue.createApp({
     const db = load();
     const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
     db.active = led.id;
-    return { db, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: false, newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
+    return { db, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
@@ -1515,7 +1516,7 @@ else Vue.createApp({
     editIncome(m) {
       if (!this.f.editing) this.draft = this.f;
       this.f = { ...blank(this.led, this.db), editing: m.id, type: 'in', expr: String(m.total), cur: m.cur, manual: m.manual, rate: m.manual ? String(m.rate) : '', oldRate: m.cur === 'HKD' || m.manual ? 0 : m.rate, note: m.note, inCat: m.cat, date: dateKey(m.at), w: m.w, paid: m.paid === undefined ? '' : String(m.paid) };
-      this.sheet = null; this.field = 'total'; this.padShut = false; this.go(1);
+      this.sheet = null; this.field = 'total'; this.go(1);
     },
     dropMove(m) { this.act('已刪除', () => { this.db.moves = this.db.moves.filter(x => x.id !== m.id); if (this.f.editing === m.id) this.endEdit(); }); },
 
@@ -1535,7 +1536,7 @@ else Vue.createApp({
         // 記帳後才加入的成員，預設不參與這項舊帳
         if (v.length) this.led.members.filter(n => !(n in r.splits)).forEach(n => { f.off[n] = true; f.qty[n] = 0; f.fix[n] = '0'; if (f.how === 3) f.items.forEach(x => x.off[n] = true); });
       }
-      this.f = f; this.sheet = null; this.padShut = false; this.field = this.byItem ? 'item:' + f.items[0].id : 'total'; this.go(1);
+      this.f = f; this.sheet = null; this.field = this.byItem ? 'item:' + f.items[0].id : 'total'; this.go(1);
       this.$nextTick(() => this.$refs.main.scrollTop = 0);
     },
     endEdit() { this.f = this.draft || blank(this.led, this.db); this.draft = null; this.field = this.byItem ? 'item:' + this.f.items[0].id : 'total'; },
@@ -1933,7 +1934,8 @@ else Vue.createApp({
 
     // ---- 轉盤 ----
     go(i) { const n = Math.round(this.pos); let d = ((i - n) % 6 + 6) % 6; if (d > 3) d -= 6; this.pos = n + d; this.show(i); },
-    show(i) { if (i !== this.tab) { this.tab = i; this.$nextTick(() => this.$refs.main.scrollTop = 0); } },
+    show(i) { if (i !== this.tab) { this.tab = i; this.padShut = padPref(); this.$nextTick(() => this.$refs.main.scrollTop = 0); } },
+    togglePad() { this.padShut = !this.padShut; try { localStorage.setItem('js_pad', this.padShut ? 'shut' : 'open'); } catch (e) { /* 無法儲存時只影響下次開啟 */ } },
     // 設定頁不在轉盤上，轉盤停留在之前的一格
     slotNow() { return this.tab < 6 ? this.tab : (Math.round(this.pos) % 6 + 6) % 6; },
     toggleSet() { if (this.tab === 6) this.go(this.back); else { this.back = this.tab; this.show(6); } },
