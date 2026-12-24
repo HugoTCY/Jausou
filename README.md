@@ -1,44 +1,93 @@
 # 找數 JauSou
 
-A mobile-first web app for recording everyday expenses and splitting bills with friends, at home or on a trip. No login: everything is stored in your own browser.
+A mobile-first web app for everyday expenses, bill splitting and personal finance, at home or on a trip. No login: everything is stored in your own browser. The interface is in Traditional Chinese.
+
+**Open the app:** https://hugotcy.github.io/Jausou/
+
+## Getting around
+
+Tap the round button at the bottom, or drag it upwards, to open the wheel and switch between six screens:
+
+| Screen | What it does |
+|---|---|
+| 今日 Today | Today's spending, budget left, things to deal with, and all records |
+| 記帳 Record | Add an expense, a shared bill or income |
+| 結算 Settle | Who owes whom, repayments, and a report for the book |
+| 統計 Statistics | Categories, calendar, six-month trend and summary |
+| 固定 Fixed, or 資產 Assets | Fixed expenses, plus wallets, cards, goals and loans once they are turned on |
+| 帳簿 Books | Books, members, budgets, backup and settings |
+
+Income, wallets, credit cards, savings goals and loans are **off by default**. Turn them on in 帳簿 under 收入和錢包, and 固定 becomes 資產.
 
 ## Features
 
-- **Personal expenses:** record an amount, category, note and date. See today's spending, this month's total, and what is left of your monthly budget. Save frequent entries as one-tap shortcuts.
-- **Budgets:** set a total and a limit for each category, start the month on your payday, and carry what is left into the next period. Categories can be added, renamed and removed.
-- **Four ways to split a bill:** equally, by shares (half shares for children), by entering each person's amount in one list with the remainder shown as you go, or item by item.
-- **Only your share counts:** when you split a bill, only your own part is added to your spending.
-- **Settlement:** works out the fewest transfers needed to clear all debts. Record full or partial repayments, with the date and method.
-- **Fixed expenses:** monthly, quarterly and yearly bills are counted automatically, and you confirm the real amount after each payment day. A price change leaves past months as they were.
-- **Separate books:** keep daily life, home and each trip apart, each with its own members and budget.
+### Recording
+- **Quick entry:** amount, category, note and date, with a built-in calculator for sums such as `12+3×4`.
+- **Reuse:** save frequent entries as shortcuts, or enter any past record again.
+- **Edit and search:** change any past record, keeping its original split and exchange rate unless you change them. Records are grouped by day and searchable.
+- **Refunds:** linked to the original expense and shared among the same people.
 - **Four currencies:** HKD, JPY, KRW and TWD, with daily exchange rates or your own rate.
-- **Edit records:** change any past record. The original split and exchange rate are kept unless you change them.
-- **Backup:** export every book to one file, then add it to or restore it on another device.
-- **Income and wallets (optional):** record income and see what is left each month. Track cash, bank, Octopus and foreign currency balances, move money between them with fees and real exchange amounts, and correct a balance when it does not match.
-- **Credit cards:** purchases count on the day you buy, and paying the card is never counted again. See billed and unbilled amounts, statement and payment dates, partial payments and overpayments, move a purchase to the next statement, and split one into instalments with fees and early repayment.
-- **Savings goals and net worth:** set money aside inside a wallet for a goal, and see wallets, cards, loans, unsettled bills and other assets in one figure.
-- **Loans and refunds:** track money lent and borrowed without counting it as income or spending, and link refunds to the original expense.
-- **One book or all:** switch the home and statistics screens between the current book and every book.
-- **Analysis:** a spending calendar, a six-month trend, a comparison with the same days of last month, and a summary to copy.
-- **Reports and CSV:** a report for each book, useful after a trip, and a spreadsheet file for any books and dates.
-- **Works offline:** after the first visit, the app opens and records without a connection.
-- **Built-in calculator:** type sums such as `12+3×4` straight into the amount.
-- **Find and reuse records:** records are grouped by day and searchable, and any of them can be entered again with one tap.
-- **Share the result:** copy who owes whom as text for a messaging app.
 
-Drag the round button at the bottom upwards, or tap it, to open the wheel and switch between functions.
+### Splitting bills
+- **Four ways to split:** equally, by shares (half shares for children), by each person's amount with the remainder shown as you go, or item by item.
+- **Settlement:** works out the fewest transfers needed to clear all debts. Record full or partial repayments, and copy the result as text.
+- **Book report:** spending, currencies, members and unpaid amounts in one place, useful after a trip.
 
-## Setup
+### Budgets and fixed expenses
+- **Budgets:** a total and a limit for each category, starting on any day of the month, such as your payday. What is left can carry over to the next period.
+- **Fixed expenses:** monthly, quarterly and yearly bills are counted automatically, and you confirm the real amount after each payment day. A price change leaves past months as they were.
+- **Separate books:** keep daily life, home and each trip apart. View one book or all of them.
 
-1. Put all the files in a GitHub repository. `index.html` is the app, `sw.js` makes it work offline, `vue-3.3.4.js` is the Vue library, and `manifest.json` and the icons are for the home screen.
-2. Turn on GitHub Pages under Settings > Pages.
-3. Open the page on your phone and choose "Add to Home Screen".
+### Money and assets (optional)
+- **Income and wallets:** track cash, bank, Octopus and foreign currency balances, move money between them with fees and real exchange amounts, and correct a balance when it does not match.
+- **Credit cards:** billed and unbilled amounts, statement and payment dates, partial payments and overpayments. Move a purchase to the next statement, or split it into instalments with fees and early repayment.
+- **Savings goals:** set money aside inside a wallet and see how much to save each month.
+- **Loans:** track money lent and borrowed, repaid in parts.
+- **Net worth:** wallets, cards, loans, unsettled bills and other assets in one figure, with its change over time.
+
+### Analysis and export
+- **Statistics:** a spending calendar, a six-month trend, a comparison with the same days of last month, and a summary to copy.
+- **Backup:** export everything to one file, then add its books to another device or restore it all.
+- **CSV:** a spreadsheet file for any books and dates. It cannot be used to restore data.
+
+## How amounts are counted
+
+| What happens | My spending | Wallet or card |
+|---|---|---|
+| I pay $300, split between three | $100 | Wallet −$300, $200 owed to me |
+| A friend repays me $200 | No change, and not income | Wallet +$200 |
+| A friend pays, my share is $100 | $100 | No change, I owe $100 |
+| I spend $500 by credit card | $500, on the day of purchase | Card debt +$500 |
+| I pay the card $500 | No change | Wallet −$500, card debt −$500 |
+| I move money between wallets | Only the fee, if any | Both wallets change |
+| I lend or borrow money | No change, and not income | Wallet changes |
+| I set money aside for a goal | No change | Balance unchanged, less available |
+
+Balances, debts and statistics are always worked out from the records, so editing or deleting a record updates everything. Wallets start from the balance you enter, and earlier records do not affect them.
 
 ## Good to know
 
-- Records live only in one browser on one device. Clearing the browser's site data deletes them, and they do not sync between people, so export a backup from the 帳簿 screen now and then.
-- Records from the earlier version are moved into a book called 舊有紀錄 the first time you open this one. The original data is left untouched. Each later change of data format also keeps the previous copy.
-- The first visit needs an internet connection. If exchange rates cannot be fetched, the last known or built-in rates are used.
+- **Back up regularly.** Records live only in one browser on one device. Clearing the browser's site data deletes them, and they do not sync between devices or people.
+- **Works offline** after the first visit. If exchange rates cannot be fetched, the last known or built-in rates are used.
+- **Card figures are worked out from what you enter.** Follow your bank statement for the amount to pay.
+- **Upgrades keep the previous copy.** When the data format changes, the old data is left untouched in the browser, and older backup files can still be imported.
+
+## Host your own copy
+
+1. Put all the files in a GitHub repository.
+2. Turn on GitHub Pages under Settings > Pages.
+3. Open the page on your phone and choose "Add to Home Screen".
+
+There is no build step.
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app |
+| `sw.js` | Makes it work offline |
+| `vue-3.3.4.js` | The Vue library |
+| `manifest.json`, `icon-192.png`, `icon-512.png` | Home screen name and icons |
+
+If you change the icons, `manifest.json` or the Vue file, also change the cache name in `sw.js` so that phones download the new files.
 
 ## Built with
 
