@@ -15,8 +15,12 @@ A mobile-first web app for recording everyday expenses and splitting bills with 
 - **Edit records:** change any past record. The original split and exchange rate are kept unless you change them.
 - **Backup:** export every book to one file, then add it to or restore it on another device.
 - **Income and wallets (optional):** record income and see what is left each month. Track cash, bank, Octopus and foreign currency balances, move money between them with fees and real exchange amounts, and correct a balance when it does not match.
+- **Credit cards:** purchases count on the day you buy, and paying the card is never counted again. See billed and unbilled amounts, statement and payment dates, partial payments and overpayments, move a purchase to the next statement, and split one into instalments with fees and early repayment.
+- **Savings goals and net worth:** set money aside inside a wallet for a goal, and see wallets, cards, loans, unsettled bills and other assets in one figure.
 - **Loans and refunds:** track money lent and borrowed without counting it as income or spending, and link refunds to the original expense.
 - **One book or all:** switch the home and statistics screens between the current book and every book.
+- **Analysis:** a spending calendar, a six-month trend, a comparison with the same days of last month, and a summary to copy.
+- **Reports and CSV:** a report for each book, useful after a trip, and a spreadsheet file for any books and dates.
 - **Works offline:** after the first visit, the app opens and records without a connection.
 - **Built-in calculator:** type sums such as `12+3×4` straight into the amount.
 - **Find and reuse records:** records are grouped by day and searchable, and any of them can be entered again with one tap.

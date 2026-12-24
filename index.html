@@ -34,6 +34,26 @@ header .seg { flex:1; margin:0; }
 .pay { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; margin-top:8px; color:#fff; }
 .check { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; color:#fff; font-size:15px; text-align:left; }
 .check i { flex:none; width:24px; height:24px; border:2px solid var(--sky); border-radius:6px; font-style:normal; line-height:20px; text-align:center; font-weight:900; }
+.cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
+.cal > span { font-size:14px; color:var(--mute); }
+.cal button { min-height:56px; border-radius:8px; font-size:15px; line-height:1.25; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:4px; }
+.cal .now { box-shadow:inset 0 0 0 2px var(--pink); }
+.cal .num { font-size:14px; letter-spacing:-.6px; }
+.l1 { background:#dcebf6; } .l2 { background:#b9d9ee; } .l3 { background:#8cc6ea; } .l4 { background:#62abd9; }
+.marks { display:flex; gap:3px; height:8px; }
+.marks i { width:7px; height:7px; border-radius:50%; background:var(--pink); }
+.marks i.in, .key i.in { border-radius:1px; background:#0f2d49; }
+.key { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:14px; }
+.key i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--pink); margin-right:5px; }
+.cols { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin-top:10px; }
+.cols button { display:flex; flex-direction:column; border-radius:10px; padding:6px 0 4px; font-size:14px; }
+.cols button[aria-pressed=true] { background:#dcebf6; font-weight:700; }
+.cols .plot { height:130px; display:flex; align-items:flex-end; justify-content:center; gap:2px; border-bottom:2px solid var(--dash); margin-bottom:4px; }
+.cols .plot i { width:16px; border-radius:4px 4px 0 0; }
+.o { background:var(--pink); } .n { background:#2f86c4; }
+.key i.sq { border-radius:3px; } .key i.n { background:#2f86c4; }
+.goal { height:10px; border-radius:5px; background:var(--dash); overflow:hidden; margin-top:8px; }
+.goal i { display:block; height:100%; background:#2f86c4; }
 .gridtwo { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .when { display:grid; grid-template-columns:64px 64px minmax(0,1fr); gap:8px; margin-top:8px; }
 .when button { height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
@@ -69,6 +89,7 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .hero .budget { background:var(--sky); }
 
 .seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:2px solid var(--edge); border-radius:12px; overflow:hidden; margin-bottom:10px; }
+.tabs { font-size:15px; }
 .seg button { height:44px; font-weight:700; color:var(--on-navy); }
 .seg button[aria-pressed=true] { background:var(--sky); color:var(--ink); }
 .cats { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
@@ -170,9 +191,10 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </div>
       <button class="main-add" @click="go(1)">＋ 記帳</button>
       <div v-if="led.tpls.length" class="quick" role="group" aria-label="快捷記帳"><button v-for="t in led.tpls" :key="t.id" @click="useTpl(t)">{{ t.name }} <span class="num">{{ money(t.rec.total, t.rec.cur) }}</span></button><button style="border-style:dashed" @click="sheet = {kind:'tpls'}">管理快捷</button></div>
-      <div v-if="dues.length || owed.get || owed.give || alerts.length || needBackup" class="card" style="margin-bottom:14px;padding-top:10px">
+      <div v-if="dues.length || cardDues.length || owed.get || owed.give || alerts.length || needBackup" class="card" style="margin-bottom:14px;padding-top:10px">
         <b>待處理</b>
         <div v-if="dues.length" class="row line"><span>{{ dues.length }} 筆固定支出待確認</span><button class="soft" @click="sheet = {kind:'due', w: defaultW('HKD')}">確認</button></div>
+        <div v-for="c in cardDues" :key="c.w.id" class="row line"><span class="break">{{ c.w.name }}{{ dateKey(c.due) < dateKey(now) ? '已過還款日' : dateKey(c.due) === dateKey(now) ? '今日還款' : ' ' + dayText(c.due.getTime()) + '還款' }}<br><b class="num" :class="{warn: dateKey(c.due) < dateKey(now)}">{{ money(c.billed, c.w.cur) }}</b></span><button class="soft" @click="payCard(c.w)">還卡數</button></div>
         <div v-if="owed.get || owed.give" class="row line"><span><template v-if="owed.get">待收 <b class="num">{{ money(owed.get, sCur) }}</b></template><template v-if="owed.get && owed.give">，</template><template v-if="owed.give">待付 <b class="num">{{ money(owed.give, sCur) }}</b></template></span><button class="soft" @click="go(2)">前往結算</button></div>
         <div v-for="x in alerts" :key="x.name" class="row line"><span class="break">{{ x.name }}預算已用 {{ x.pct }}%</span><span :class="{warn: x.left < 0}">{{ gapText(x.left) }}</span></div>
         <div v-if="needBackup" class="line"><span>{{ db.backupAt ? '已超過 30 日沒有備份' : '尚未備份紀錄' }}</span><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="soft" @click="exportAll">匯出備份</button><button class="soft" @click="db.snooze = now + 7 * 864e5">七日後再提示</button></div></div>
@@ -205,7 +227,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </div>
       <input class="field" style="margin-top:10px" v-model.trim="f.note" maxlength="40" placeholder="備註（可不填）" aria-label="備註" enterkeyhint="done" @keydown.enter="$event.isComposing || $event.target.blur()">
       <div class="when"><button :aria-pressed="f.date === dateKey(now)" @click="f.date = dateKey(now)">今日</button><button :aria-pressed="f.date === yesterday" @click="f.date = yesterday">昨日</button><input class="field" type="date" v-model="f.date" :max="dateKey(now)" aria-label="日期"></div>
-      <label v-if="openWallets.length && (f.type !== 'split' || f.payer === led.me)" class="pay"><span>{{ f.type === 'in' ? '存入' : '付款' }}錢包</span><select class="field" v-model="f.w" @change="f.paid = ''; f.early = null" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in db.wallets.filter(w => !w.hidden || w.id === f.w)" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select></label>
+      <label v-if="openWallets.length && (f.type !== 'split' || f.payer === led.me)" class="pay"><span>{{ f.type === 'in' ? '存入' : '付款' }}錢包</span><select class="field" v-model="f.w" @change="f.paid = ''; f.early = null" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in db.wallets.filter(w => !w.hidden || w.id === f.w)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></label>
       <label v-if="formWallet && formWallet.cur !== f.cur" class="pay"><span>實際{{ f.type === 'in' ? '存入' : '扣款' }}（{{ formWallet.cur }}）</span><input class="field num" inputmode="decimal" v-model.trim="f.paid" :placeholder="String(autoPaid)" aria-label="實際金額"></label>
       <button v-if="checkpoint" class="check" role="checkbox" :aria-checked="isEarly" @click="f.early = !isEarly"><i aria-hidden="true">{{ isEarly ? '✓' : '' }}</i>這筆在當日設定或校正結餘之前{{ f.type === 'in' ? '已收到' : '已付款' }}</button>
       <div v-if="f.type === 'in'" class="cats"><button v-for="c in INCOMES" :key="c" :aria-pressed="f.inCat === c" @click="f.inCat = c">{{ c }}</button></div>
@@ -248,6 +270,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <p v-if="!transfers.length">此帳簿沒有未清款項。</p>
       </div>
       <button v-if="transfers.length" class="pill" style="width:100%;margin-top:12px" @click="copySettle">複製結算文字</button>
+      <button v-if="led.records.length" class="pill" style="width:100%;margin-top:12px" @click="sheet = {kind:'report'}">帳簿報告</button>
       <template v-if="led.pays.length"><h2>已還款</h2><div class="card">
         <div v-for="p in led.pays" :key="p.id" class="row line"><span class="grow break">{{ p.from }} 還給 {{ p.to }}<br><span class="mute">{{ dayText(p.at) }}{{ p.how ? '　' + p.how : '' }}</span></span><span class="num">{{ money(p.amt, sCur) }}</span><button class="soft" @click="openPay(p, p)">修改</button></div></div>
         <p style="color:var(--on-navy);font-size:15px">已有還款紀錄，結算貨幣和匯率會維持不變。</p></template>
@@ -264,24 +287,63 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div v-if="db.money && whole"><div class="row"><span>收入</span><span class="num">{{ hkd(incomeIn(month)) }}</span></div><div class="row"><b>淨結餘</b><b class="num" :class="{warn: incomeIn(month) < viewSum(month)}">{{ hkd(incomeIn(month) - viewSum(month)) }}</b></div></div>
         <p v-else-if="db.money" class="mute" style="margin:4px 0">收入由所有帳簿共用，選「全部帳簿」可查看淨結餘。</p>
         <div v-if="!all && budgetAt(led, month).total">預算 {{ hkd(availIn(month)) }}<template v-if="carry(month)">（包括上期{{ carry(month) > 0 ? '結餘' : '超支' }} {{ hkd(Math.abs(carry(month))) }}）</template>，{{ gapText(availIn(month) - monthSum(month)) }}</div><div v-if="!all && budgetAt(led, month).total && month === thisMonth">{{ perDayText }}</div></div>
+      <div class="seg tabs" role="group" aria-label="統計內容" style="margin-top:14px"><button v-for="(v, i) in VIEWS" :key="v" :aria-pressed="view === i" @click="view = i">{{ v }}</button></div>
+      <template v-if="view === 0">
       <div class="card" style="padding:10px 18px"><div v-for="c in catSums" :key="c.name" style="padding:8px 0"><div class="row"><span style="font-size:17px">{{ c.name }}</span><span class="num">{{ hkd(c.v) }}</span></div><div class="bar" :style="{width: Math.max(2, c.v / (catSums[0].v || 1) * 100) + '%'}"></div><div v-if="c.cap" class="mute" :class="{warn: c.v > c.cap}" style="margin-top:3px">預算 {{ hkd(c.cap) }}，{{ gapText(c.cap - c.v) }}</div></div><p v-if="!catSums.length">{{ db.startDay === 1 ? '這個月' : '這一期' }}沒有支出。</p></div>
+        <div class="card" style="padding:12px 18px"><b>與{{ versus.word }}比較</b><p style="margin:4px 0">{{ versusText }}</p>
+          <template v-if="versus.has"><div v-for="x in versus.rows.slice(0, 5)" :key="x.name" class="row line"><span class="break">{{ x.name }}</span><span class="num">{{ x.d > 0 ? '多 ' : '少 ' }}{{ hkd(Math.abs(x.d)) }}</span></div></template></div>
+      </template>
+
+      <template v-else-if="view === 1">
+        <div class="card" style="padding:10px 6px"><div class="cal"><span v-for="d in '日一二三四五六'" :key="d">{{ d }}</span>
+          <template v-for="c in dayCells" :key="c.key"><span v-if="!c.n"></span>
+            <button v-else :class="['l' + c.lvl, {now: c.key === dateKey(now)}]" :aria-label="Number(c.key.slice(5, 7)) + '月' + c.n + '日，支出 ' + hkd(c.v) + (c.bill ? '，有固定支出' : '') + (c.inc ? '，有收入' : '')" @click="sheet = {kind:'day', k: c.key}">{{ c.n }}<span class="marks"><i v-if="c.bill"></i><i v-if="c.inc" class="in"></i></span><span class="num">{{ tiny(c.v) }}</span></button></template></div></div>
+        <div class="card key" style="padding:12px 16px"><span><i></i>固定支出</span><span v-if="db.money && whole"><i class="in"></i>收入</span><span>顏色愈深，支出愈多。金額為 HKD，點選日期可查看紀錄。</span></div>
+      </template>
+
+      <template v-else-if="view === 2">
+        <div class="card" style="padding:12px 14px"><b>最近六{{ db.startDay === 1 ? '個月' : '期' }}</b>
+          <div role="status" style="margin-top:4px">{{ monthText(picked.p) }}<br>支出 <b class="num">{{ hkd(picked.out) }}</b><template v-if="db.money && whole">　收入 <b class="num">{{ hkd(picked.in) }}</b></template></div>
+          <div class="cols"><button v-for="x in trend.list" :key="x.p" :aria-pressed="picked.p === x.p" :aria-label="monthText(x.p) + '，支出 ' + hkd(x.out) + (db.money && whole ? '，收入 ' + hkd(x.in) : '')" @click="pickP = x.p"><span class="plot"><i class="o" :style="{height: Math.max(0, x.out) / trend.max * 100 + '%'}"></i><i v-if="db.money && whole" class="n" :style="{height: x.in / trend.max * 100 + '%'}"></i></span>{{ Number(x.p.slice(5)) }}月</button></div>
+          <div v-if="db.money && whole" class="key" style="margin-top:8px"><span><i class="sq"></i>支出</span><span><i class="sq n"></i>收入</span></div>
+          <p v-if="trend.n" class="mute" style="margin:8px 0 0">已完結的 {{ trend.n }} {{ db.startDay === 1 ? '個月' : '期' }}，平均支出 {{ hkd(Math.round(trend.avg)) }}</p></div>
+        <div class="card"><div v-for="x in [...trend.list].reverse()" :key="x.p" class="line"><div class="row"><b>{{ monthText(x.p) }}</b><span>支出 <span class="num">{{ hkd(x.out) }}</span></span></div><div v-if="db.money && whole" class="row mute"><span>收入 {{ hkd(x.in) }}</span><span>淨結餘 {{ hkd(x.in - x.out) }}</span></div></div></div>
+      </template>
+
+      <template v-else>
+        <div class="card" style="padding:12px 16px"><b>{{ digest.title }}</b><div v-for="x in digest.rows" :key="x[0]" class="row line"><span style="flex:none">{{ x[0] }}</span><span class="break" style="text-align:right;font-weight:700">{{ x[1] }}</span></div><p style="margin:8px 0 0">{{ versusText }}</p></div>
+        <div class="gridtwo" style="margin-top:12px"><button class="pill" @click="copyDigest">複製摘要</button><button class="pill" @click="openCsv(month)">匯出 CSV</button></div>
+      </template>
     </template>
 
     <!-- 固定支出 -->
     <template v-else-if="tab === 4">
       <template v-if="db.money">
-        <div class="head"><h1>資產</h1><span style="text-align:right">錢包總額<br><b class="num" style="color:#fff">{{ hkd(walletTotal) }}</b></span></div>
+        <div class="head"><h1>資產</h1><button class="pill" style="height:auto;padding:4px 14px;text-align:right;font-weight:400;line-height:1.3" @click="sheet = {kind:'net'}">淨資產<br><b class="num">{{ hkd(net.total) }}</b></button></div>
         <div class="card">
-          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)]" :key="w.id" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="break"><span style="font-size:17px">{{ w.name }}</span><br><span class="mute">{{ w.kind }}{{ w.hidden ? '　已封存' : '' }}</span></span><span class="num" style="font-size:18px" :class="{warn: balance(w) < 0}">{{ money(balance(w), w.cur) }}</span></button>
-          <p v-if="!db.wallets.length">加入現金、銀行或八達通，之後每筆支出都會自動更新結餘。</p>
+          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)].filter(w => !w.card)" :key="w.id" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="break"><span style="font-size:17px">{{ w.name }}</span><br><span class="mute">{{ w.kind }}{{ w.hidden ? '　已封存' : '' }}<span v-if="reserved(w)" :class="{warn: reserved(w) > balance(w)}"><br>已預留 {{ money(reserved(w), w.cur) }}，可用 {{ money(balance(w) - reserved(w), w.cur) }}</span></span></span><span class="num" style="font-size:18px" :class="{warn: balance(w) < 0}">{{ money(balance(w), w.cur) }}</span></button>
+          <p v-if="!db.wallets.some(w => !w.card)">加入現金、銀行或八達通，之後每筆支出都會自動更新結餘。</p>
           <button class="add" @click="openWallet(null)">新增錢包</button>
         </div>
         <button v-if="openWallets.length > 1" class="pill" style="width:100%;margin-top:12px" @click="openXfer(null)">錢包轉帳</button>
+        <h2>信用卡</h2>
+        <div class="card">
+          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)].filter(w => w.card)" :key="w.id" class="line" style="display:block;width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="row"><span class="break" style="font-size:17px">{{ w.name }}<span v-if="w.hidden" class="mute">　已封存</span></span><span class="num" style="font-size:18px">{{ owes(w) }}</span></span>
+            <span class="row mute"><span>{{ cards[w.id].billed ? '已出帳未還 ' + money(cards[w.id].billed, w.cur) : '沒有未還帳單' }}</span><span v-if="cards[w.id].due" :class="{warn: dateKey(cards[w.id].due) < dateKey(now)}">{{ dateKey(cards[w.id].due) < dateKey(now) ? '已過還款日' : dayText(cards[w.id].due.getTime()) + (dateKey(cards[w.id].due) === dateKey(now) ? '還款' : '前還款') }}</span></span></button>
+          <p v-if="!db.wallets.some(w => w.card)">簽帳當日計入支出，還卡數不會重複計算。</p>
+          <button class="add" @click="openCard">新增信用卡</button>
+        </div>
+        <h2>儲蓄目標</h2>
+        <div class="card">
+          <button v-for="g in db.goals" :key="g.id" class="line" style="display:block;width:100%;text-align:left" @click="openGoal(g)"><span class="row"><span class="break" style="font-size:17px">{{ g.name }}</span><span class="num">{{ hkd(saved(g)) }} / {{ hkd(g.target) }}</span></span><span class="goal" style="display:block"><i :style="{width: Math.min(100, saved(g) / g.target * 100) + '%'}"></i></span><span class="mute">{{ goalText(g) }}</span></button>
+          <p v-if="!db.goals.length">在錢包內預留款項，例如旅行基金。預留款項不算支出。</p>
+          <button class="add" @click="sheet = {kind:'goalForm', id:'', name:'', target:'', by:'', err:''}">新增目標</button>
+        </div>
         <h2>借貸</h2>
         <div class="card">
           <button v-for="o in db.loans" :key="o.id" class="row line" style="width:100%;text-align:left" @click="openFlow({ref: {kind:'loan', x: o}})"><span class="break"><span style="font-size:17px">{{ o.dir === 'lend' ? '借給 ' + o.who : '向 ' + o.who + ' 借入' }}</span><br><span class="mute">{{ dayText(o.at) }}　共 {{ money(o.amt, o.cur) }}</span></span><span style="text-align:right">{{ loanLeft(o) > 0 ? (o.dir === 'lend' ? '待收 ' : '待還 ') + money(loanLeft(o), o.cur) : loanLeft(o) < 0 ? '多還 ' + money(-loanLeft(o), o.cur) : '已還清' }}</span></button>
           <p v-if="!db.loans.length">借貸本金不會計入收入或支出。</p>
-          <button class="add" @click="sheet = {kind:'loanForm', who:'', dir:'lend', cur:'HKD', amt:'', date: dateKey(now), w: defaultW('HKD'), err:''}">新增借貸</button>
+          <button class="add" @click="sheet = {kind:'loanForm', who:'', dir:'lend', cur:'HKD', amt:'', date: dateKey(now), w: defaultW('HKD', true), err:''}">新增借貸</button>
         </div>
       </template>
       <div class="head" :style="{marginTop: db.money ? '18px' : 0}"><component :is="db.money ? 'h2' : 'h1'" style="margin:0">固定支出</component><span style="text-align:right">{{ W }} {{ hkd(fixedSum(thisMonth)) }}<br>每年約 {{ hkd(yearly) }}</span></div>
@@ -303,8 +365,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <button class="pill" style="width:100%;height:52px;border-style:dashed" @click="newBook">新增帳簿</button>
       <h2>收入和錢包</h2>
       <div class="card" style="padding:14px 16px">
-        <div class="row"><b>收入、錢包和借貸</b><button class="soft" :aria-pressed="db.money" @click="toggleMoney">{{ db.money ? '已啟用' : '啟用' }}</button></div>
-        <p class="mute" style="margin:8px 0 0">{{ db.money ? '錢包和收入由所有帳簿共用。轉盤的「固定」已改為「資產」。' : '啟用後可記錄收入、錢包結餘、轉帳和借貸。舊紀錄不會影響錢包。' }}</p>
+        <div class="row"><b>收入、錢包和信用卡</b><button class="soft" :aria-pressed="db.money" @click="toggleMoney">{{ db.money ? '已啟用' : '啟用' }}</button></div>
+        <p class="mute" style="margin:8px 0 0">{{ db.money ? '錢包和收入由所有帳簿共用。轉盤的「固定」已改為「資產」。' : '啟用後可記錄收入、錢包、信用卡、儲蓄目標和借貸。舊紀錄不會影響錢包。' }}</p>
       </div>
       <h2>預算週期</h2>
       <div class="card" style="padding:14px 16px">
@@ -315,10 +377,11 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="card" style="padding:14px 16px">
         <b>{{ db.backupAt ? '上次匯出：' + dayText(db.backupAt) : '尚未匯出備份' }}</b>
         <p class="mute" style="margin:4px 0 12px">紀錄只儲存在此裝置的瀏覽器內。備份檔包含所有帳簿，請存放在安全的地方。</p>
-        <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="cta" @click="exportAll">匯出備份</button><button class="soft" @click="$refs.file.click()">匯入備份</button></div>
+        <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="cta" @click="exportAll">匯出備份</button><button class="soft" @click="$refs.file.click()">匯入備份</button><button class="soft" @click="openCsv(thisMonth)">匯出 CSV</button></div>
+        <p class="mute" style="margin:10px 0 0">CSV 可用試算表開啟，但不能用來還原資料。</p>
         <input ref="file" type="file" accept=".json,application/json" hidden aria-label="選擇備份檔" @change="importFile">
       </div>
-      <p style="color:var(--on-navy);font-size:14px;text-align:center">第三版　{{ ready ? '已可離線使用' : '離線功能尚未準備好' }}</p>
+      <p style="color:var(--on-navy);font-size:14px;text-align:center">第四版　{{ ready ? '已可離線使用' : '離線功能尚未準備好' }}</p>
     </template>
   </main>
 
@@ -350,6 +413,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:22px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
         <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ sheet.r.payer }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template><template v-if="sheet.r.w && walletBy(sheet.r.w)"><br>錢包：{{ walletBy(sheet.r.w).name }}<template v-if="sheet.r.paid !== undefined">，實際 {{ money(sheet.r.paid, walletBy(sheet.r.w).cur) }}</template></template></p>
         <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v" class="row line"><span>{{ n }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
+        <div v-if="cardRec(sheet.r)" class="line" style="border-top:2px dashed var(--dash)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
+          <div v-if="!sheet.r.refund" class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button v-if="canShift(sheet.r)" class="soft" @click="shiftBill(sheet.r)">{{ sheet.r.next ? '移回原來的帳單' : '移到下一期帳單' }}</button><button v-if="!sheet.r.plan" class="soft" @click="openPlan(sheet.r)">分期付款</button><template v-else><button v-if="planOf(sheet.r).open" class="soft" @click="endPlan(sheet.r)">提前清還</button><button v-if="!sheet.r.plan.early" class="soft" @click="openPlan(sheet.r)">修改分期</button><button class="soft warn" @click="dropPlan(sheet.r)">取消分期</button></template></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><template v-if="sheet.r.refund"><button class="cta" @click="openRefund(sheet.r, sheet.r)">修改退款</button></template><template v-else><button class="soft" @click="fillFrom(sheet.r, false)">再記一筆</button><button class="cta" @click="fillFrom(sheet.r, true)">修改</button><button class="soft" @click="addTpl(sheet.r)">加入快捷</button><button class="soft" @click="openRefund(sheet.r, null)">記錄退款</button></template><button class="soft warn" @click="removeRecord(sheet.r)">刪除紀錄</button><button class="soft" @click="sheet = null">關閉</button></div>
       </template>
 
@@ -379,7 +444,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
       <template v-else-if="sheet.kind === 'due'">
         <h3>確認固定支出</h3><p class="mute">未確認前，會按預計金額計入支出。</p>
-        <template v-if="walletsIn('HKD').length"><label>由哪個錢包扣除</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn('HKD')" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select></template>
+        <template v-if="walletsIn('HKD').length"><label>由哪個錢包扣除</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn('HKD')" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></template>
         <div v-for="b in dues" :key="b.s.id + b.m" class="line"><div class="row"><span class="break"><b>{{ b.s.name }}</b><br><span class="mute">{{ dayText(b.date.getTime()) }}</span></span><input class="field num" style="width:120px;text-align:right" inputmode="decimal" :value="b.amt" :aria-label="b.s.name + '實際金額'" ></div>
           <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="soft" @click="settleBill(b, null)">這次沒有付款</button><button class="cta" @click="settleBill(b, $event.target.closest('.line').querySelector('input').value)">已付款</button></div></div>
         <p v-if="!dues.length">全部已處理。</p>
@@ -409,30 +474,40 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </form>
 
       <form v-else-if="sheet.kind === 'walletForm'" @submit.prevent="saveWallet">
-        <h3>{{ sheet.id ? '修改錢包' : '新增錢包' }}</h3>
-        <div class="lab">種類</div><div class="chips"><button v-for="k in KINDS" :key="k" type="button" :aria-pressed="sheet.type === k" @click="sheet.type = k">{{ k }}</button></div>
+        <h3>{{ (sheet.id ? '修改' : '新增') + (sheet.card ? '信用卡' : '錢包') }}</h3>
+        <div v-if="!sheet.card" class="lab">種類</div><div v-if="!sheet.card" class="chips"><button v-for="k in KINDS" :key="k" type="button" :aria-pressed="sheet.type === k" @click="sheet.type = k">{{ k }}</button></div>
         <label for="wn">名稱</label><input id="wn" class="field" v-model.trim="sheet.name" maxlength="12" :placeholder="sheet.type">
         <template v-if="!sheet.id"><div class="lab">貨幣</div><div class="chips"><button v-for="c in CODES" :key="c" type="button" class="num" :aria-pressed="sheet.cur === c" @click="sheet.cur = c">{{ c }}</button></div></template>
-        <label for="wo">{{ sheet.id ? '期初結餘' : '現時結餘' }}（{{ sheet.cur }}）</label><input id="wo" class="field num" inputmode="decimal" v-model.trim="sheet.open" placeholder="0">
-        <p class="mute" style="margin:6px 0 0">{{ sheet.id ? '如現時結餘不符，請改用「校正結餘」。' : '由現在開始計算。日期較早的紀錄不會影響結餘。' }}</p>
+        <template v-if="sheet.card"><div class="gridtwo"><div><label for="ws">截數日</label><input id="ws" class="field num" type="number" min="1" max="31" inputmode="numeric" v-model="sheet.stmt"></div><div><label for="wd">還款日</label><input id="wd" class="field num" type="number" min="1" max="31" inputmode="numeric" v-model="sheet.due"></div></div>
+          <p class="mute" style="margin:6px 0 0">{{ sheet.id ? '更改由下一期帳單起生效，舊帳單不變。' : '沒有該日的月份，會用該月最後一日。' }}</p>
+          <label for="wb">{{ sheet.id ? '期初' : '' }}已出帳而未還（{{ sheet.cur }}）</label><input id="wb" class="field num" inputmode="decimal" v-model.trim="sheet.billed" placeholder="0"></template>
+        <label for="wo">{{ sheet.card ? (sheet.id ? '期初' : '') + '未出帳簽帳' : sheet.id ? '期初結餘' : '現時結餘' }}（{{ sheet.cur }}）</label><input id="wo" class="field num" inputmode="decimal" v-model.trim="sheet.open" placeholder="0">
+        <p class="mute" style="margin:6px 0 0">{{ sheet.card ? (sheet.id ? '如現時欠款不符，請改用「校正欠款」。' : '不用包括未到期的分期。日期較早的紀錄不會影響欠款。') : sheet.id ? '如現時結餘不符，請改用「校正結餘」。' : '由現在開始計算。日期較早的紀錄不會影響結餘。' }}</p>
         <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
         <div class="row" style="margin-top:18px"><button type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
       </form>
 
       <template v-else-if="sheet.kind === 'wallet' && walletBy(sheet.id)">
-        <div class="row"><h3>{{ walletBy(sheet.id).name }}</h3><b class="num" style="font-size:22px">{{ money(balance(walletBy(sheet.id)), walletBy(sheet.id).cur) }}</b></div>
-        <div class="gridtwo" style="margin:14px 0"><button class="cta" @click="sheet = {kind:'fix', id: sheet.id, to:'', count:false, err:''}">校正結餘</button><button class="soft" :disabled="openWallets.length < 2 || walletBy(sheet.id).hidden" @click="openXfer(null, sheet.id)">轉帳</button><button class="soft" @click="openWallet(walletBy(sheet.id))">修改</button><button class="soft warn" @click="dropWallet(sheet.id)">{{ walletBy(sheet.id).hidden ? '重新使用' : '移除' }}</button></div>
+        <div class="row"><h3>{{ walletBy(sheet.id).name }}</h3><b class="num" style="font-size:22px">{{ walletBy(sheet.id).card ? owes(walletBy(sheet.id)) : money(balance(walletBy(sheet.id)), walletBy(sheet.id).cur) }}</b></div>
+        <template v-if="cards[sheet.id]"><template v-for="c in [cards[sheet.id]]" :key="sheet.id">
+          <div class="row line" style="margin-top:8px"><span>已出帳未還<br v-if="c.due"><span v-if="c.due" class="mute" :class="{warn: dateKey(c.due) < dateKey(now)}">{{ dayText(c.due.getTime()) }}{{ dateKey(c.due) < dateKey(now) ? '已到期' : dateKey(c.due) === dateKey(now) ? '還款' : '前還款' }}</span></span><b class="num">{{ money(c.billed, walletBy(sheet.id).cur) }}</b></div>
+          <div class="row line"><span>未出帳<br><span class="mute">{{ dayText(c.close.getTime()) }}截數</span></span><b class="num">{{ money(c.unbilled, walletBy(sheet.id).cur) }}</b></div>
+          <div v-if="c.later" class="row line"><span>之後各期</span><b class="num">{{ money(c.later, walletBy(sheet.id).cur) }}</b></div>
+          <div v-if="c.credit" class="row line"><span>多付，會抵銷之後的帳單</span><b class="num">{{ money(-c.credit, walletBy(sheet.id).cur) }}</b></div>
+          <button v-if="!walletBy(sheet.id).hidden" class="cta" style="width:100%;margin-top:10px" @click="payCard(walletBy(sheet.id))">還卡數</button></template></template>
+        <div class="gridtwo" style="margin:14px 0"><button :class="cards[sheet.id] ? 'soft' : 'cta'" @click="sheet = {kind:'fix', id: sheet.id, to:'', count:false, err:''}">校正{{ cards[sheet.id] ? '欠款' : '結餘' }}</button><button v-if="!cards[sheet.id]" class="soft" :disabled="openWallets.length < 2 || walletBy(sheet.id).hidden" @click="openXfer(null, sheet.id)">轉帳</button><button class="soft" @click="openWallet(walletBy(sheet.id))">修改</button><button class="soft warn" @click="dropWallet(sheet.id)">{{ walletBy(sheet.id).hidden ? '重新使用' : '移除' }}</button></div>
+        <template v-if="cards[sheet.id] && cards[sheet.id].bills.length"><b>帳單</b><div v-for="b in cards[sheet.id].bills.slice(0, 6)" :key="b.m" class="row line"><span>{{ monthName(b.m) }}帳單<br><span class="mute">{{ dayText(b.close.getTime()) }}截數</span></span><span style="text-align:right"><span class="num">{{ money(b.amt, walletBy(sheet.id).cur) }}</span><br><span class="mute">{{ b.left ? '尚欠 ' + money(b.left, walletBy(sheet.id).cur) : '已還清' }}</span></span></div><div style="height:14px"></div></template>
         <b>明細</b>
-        <component :is="e.ref ? 'button' : 'div'" v-for="(e, i) in [...flows[sheet.id]].reverse().slice(0, sheet.more ? undefined : 30)" :key="i" class="row line" style="width:100%;text-align:left" @click="openFlow(e)"><span class="break">{{ e.label }}<br><span class="mute">{{ dayText(e.at) }}　結餘 {{ money(e.bal, walletBy(sheet.id).cur) }}</span></span><span class="num">{{ e.amt > 0 ? '+' : '' }}{{ money(e.amt, walletBy(sheet.id).cur) }}</span></component>
+        <component :is="e.ref ? 'button' : 'div'" v-for="(e, i) in [...flows[sheet.id]].reverse().slice(0, sheet.more ? undefined : 30)" :key="i" class="row line" style="width:100%;text-align:left" @click="openFlow(e)"><span class="break">{{ e.label }}<br><span class="mute">{{ dayText(e.at) }}　{{ cards[sheet.id] ? '欠款' : '結餘' }} {{ money(cards[sheet.id] ? -e.bal : e.bal, walletBy(sheet.id).cur) }}</span></span><span class="num">{{ e.amt > 0 ? '+' : '' }}{{ money(e.amt, walletBy(sheet.id).cur) }}</span></component>
         <button v-if="flows[sheet.id].length > 30 && !sheet.more" class="add" @click="sheet.more = true">顯示全部 {{ flows[sheet.id].length }} 項</button>
-        <div class="row line"><span>期初結餘<br><span class="mute">{{ dayText(walletBy(sheet.id).openAt) }}</span></span><span class="num">{{ money(walletBy(sheet.id).open, walletBy(sheet.id).cur) }}</span></div>
+        <div class="row line"><span>期初{{ cards[sheet.id] ? '欠款' : '結餘' }}<br><span class="mute">{{ dayText(walletBy(sheet.id).openAt) }}</span></span><span class="num">{{ money(cards[sheet.id] ? -walletBy(sheet.id).open : walletBy(sheet.id).open, walletBy(sheet.id).cur) }}</span></div>
         <button class="add" @click="sheet = null">關閉</button>
       </template>
 
       <form v-else-if="sheet.kind === 'fix' && walletBy(sheet.id)" @submit.prevent="saveFix">
-        <h3>校正「{{ walletBy(sheet.id).name }}」</h3><p style="margin:6px 0 0">按紀錄計算的結餘：{{ money(balance(walletBy(sheet.id)), walletBy(sheet.id).cur) }}</p>
-        <label for="ft">實際結餘（{{ walletBy(sheet.id).cur }}）</label><input id="ft" class="field num" inputmode="decimal" v-model.trim="sheet.to">
-        <p v-if="sheet.to !== '' && Number.isFinite(Number(sheet.to))" role="status" style="margin:8px 0 0">差額：<b class="num">{{ money(Number(sheet.to) - balance(walletBy(sheet.id)), walletBy(sheet.id).cur) }}</b></p>
+        <h3>校正「{{ walletBy(sheet.id).name }}」</h3><p style="margin:6px 0 0">按紀錄計算的{{ cards[sheet.id] ? '欠款' : '結餘' }}：{{ money(balance(walletBy(sheet.id)) * (cards[sheet.id] ? -1 : 1), walletBy(sheet.id).cur) }}</p>
+        <label for="ft">實際{{ cards[sheet.id] ? '欠款' : '結餘' }}（{{ walletBy(sheet.id).cur }}）</label><input id="ft" class="field num" inputmode="decimal" v-model.trim="sheet.to">
+        <p v-if="sheet.to !== '' && Number.isFinite(Number(sheet.to))" role="status" style="margin:8px 0 0">差額：<b class="num">{{ money(Number(sheet.to) - balance(walletBy(sheet.id)) * (cards[sheet.id] ? -1 : 1), walletBy(sheet.id).cur) }}</b></p>
         <div class="lab">差額怎樣處理</div><div class="chips"><button type="button" :aria-pressed="!sheet.count" @click="sheet.count = false">不計入支出</button><button type="button" :aria-pressed="sheet.count" @click="sheet.count = true">計入支出</button></div>
         <p class="mute" style="margin:8px 0 0">之後如補記日期較早的紀錄，差額會自動重新計算。</p>
         <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
@@ -440,9 +515,9 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </form>
 
       <form v-else-if="sheet.kind === 'xfer'" @submit.prevent="saveXfer">
-        <h3>{{ sheet.m ? '修改轉帳' : '錢包轉帳' }}</h3>
-        <label for="xf">由</label><select id="xf" class="field" v-model="sheet.from"><option v-for="w in db.wallets.filter(w => !w.hidden || w.id === sheet.from)" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select>
-        <label for="xt">轉到</label><select id="xt" class="field" v-model="sheet.to"><option v-for="w in db.wallets.filter(w => !w.hidden || w.id === sheet.to)" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select>
+        <h3>{{ sheet.bill ? '還卡數' : sheet.m ? '修改轉帳' : '錢包轉帳' }}</h3>
+        <label for="xf">由</label><select id="xf" class="field" v-model="sheet.from"><option v-for="w in db.wallets.filter(w => !w.hidden || w.id === sheet.from)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select>
+        <label for="xt">轉到</label><select id="xt" class="field" v-model="sheet.to"><option v-for="w in db.wallets.filter(w => !w.hidden || w.id === sheet.to)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select>
         <label for="xa">轉出金額（{{ walletBy(sheet.from).cur }}）</label><input id="xa" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
         <template v-if="walletBy(sheet.from).cur !== walletBy(sheet.to).cur"><label for="xg">實際收到（{{ walletBy(sheet.to).cur }}）</label><input id="xg" class="field num" inputmode="decimal" v-model.trim="sheet.got">
           <p v-if="Number(sheet.amt) > 0 && Number(sheet.got) > 0" class="mute" role="status" style="margin:6px 0 0">兌換價：1 {{ walletBy(sheet.from).cur }} = {{ Number((sheet.got / sheet.amt).toPrecision(5)) }} {{ walletBy(sheet.to).cur }}</p></template>
@@ -459,10 +534,89 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <label for="lw">對方姓名</label><input id="lw" class="field" v-model.trim="sheet.who" maxlength="12">
         <div class="lab">貨幣</div><div class="chips"><button v-for="c in CODES" :key="c" type="button" class="num" :aria-pressed="sheet.cur === c" @click="sheet.cur = c; sheet.w = defaultW(c)">{{ c }}</button></div>
         <label for="la">金額（{{ sheet.cur }}）</label><input id="la" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
-        <template v-if="walletsIn(sheet.cur).length"><label>{{ sheet.dir === 'lend' ? '由哪個錢包借出' : '存入哪個錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(sheet.cur)" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select></template>
+        <template v-if="walletsIn(sheet.cur).length"><label>{{ sheet.dir === 'lend' ? '由哪個錢包借出' : '存入哪個錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(sheet.cur)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></template>
         <label for="ld">日期</label><input id="ld" class="field" type="date" v-model="sheet.date" :max="dateKey(now)">
         <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
         <div class="row" style="margin-top:18px"><button type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
+      </form>
+
+      <form v-else-if="sheet.kind === 'plan'" @submit.prevent="savePlan">
+        <h3>分期付款</h3><p style="margin:6px 0 0">{{ sheet.r.note || sheet.r.cat }}　{{ money(sheet.r.paid ?? sheet.r.total, walletBy(sheet.r.w).cur) }}</p>
+        <label for="pn">期數</label><input id="pn" class="field num" type="number" min="2" max="60" inputmode="numeric" v-model="sheet.n">
+        <label for="pf">手續費（{{ walletBy(sheet.r.w).cur }}，可不填）</label><input id="pf" class="field num" inputmode="decimal" v-model.trim="sheet.fee">
+        <div class="chips"><button type="button" :aria-pressed="!sheet.once" @click="sheet.once = false">每期收取</button><button type="button" :aria-pressed="sheet.once" @click="sheet.once = true">一次過收取</button></div>
+        <p class="mute" style="margin:8px 0 0">消費已在簽帳當日全數計入支出，各期供款不會再計算。手續費另計支出。</p>
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+        <div class="row" style="margin-top:18px"><button type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
+      </form>
+
+      <form v-else-if="sheet.kind === 'goalForm'" @submit.prevent="saveGoal">
+        <h3>{{ sheet.id ? '修改目標' : '新增目標' }}</h3>
+        <label for="gn">名稱</label><input id="gn" class="field" v-model.trim="sheet.name" maxlength="16">
+        <label for="gt">目標金額（HKD）</label><input id="gt" class="field num" inputmode="decimal" v-model.trim="sheet.target">
+        <label for="gb">目標日期（可不填）</label><input id="gb" class="field" type="date" v-model="sheet.by">
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+        <div class="row" style="margin-top:18px"><button type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
+      </form>
+
+      <template v-else-if="sheet.kind === 'goal'"><template v-for="g in db.goals.filter(g => g.id === sheet.id)" :key="g.id">
+        <div class="row"><h3>{{ g.name }}</h3><b class="num">{{ Math.floor(saved(g) / g.target * 100) }}%</b></div>
+        <p style="margin:6px 0">已預留 {{ hkd(saved(g)) }}，目標 {{ hkd(g.target) }}<br>{{ goalText(g) }}<template v-if="g.by">　{{ dateText(g.by + 'T12:00') }}</template></p>
+        <form @submit.prevent="fundGoal"><div class="chips"><button type="button" :aria-pressed="!sheet.back" @click="sheet.back = false">預留</button><button type="button" :aria-pressed="sheet.back" @click="sheet.back = true">取回</button></div>
+          <label for="ga">金額（HKD）</label><input id="ga" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
+          <label>錢包</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不指定錢包</option><option v-for="w in walletsIn('HKD').filter(w => !w.card)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select>
+          <p class="mute" style="margin:6px 0 0">只在錢包內預留，結餘不變。如款項已轉到另一個戶口，請先用「錢包轉帳」。</p><p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+          <button class="cta" style="width:100%;margin-top:14px">{{ sheet.back ? '取回' : '預留' }}</button></form>
+        <div v-for="a in [...g.adds].reverse()" :key="a.id" class="row line"><span>{{ a.amt > 0 ? '預留' : '取回' }}<br><span class="mute">{{ dayText(a.at) }}{{ a.w && walletBy(a.w) ? '　' + walletBy(a.w).name : '' }}</span></span><span class="num">{{ hkd(Math.abs(a.amt)) }}</span><button class="step" style="background:none" aria-label="刪除這項預留紀錄" @click="g.adds = g.adds.filter(x => x.id !== a.id)">×</button></div>
+        <div class="gridtwo" style="margin-top:14px"><button class="soft" @click="sheet = {kind:'goalForm', id: g.id, name: g.name, target: String(g.target), by: g.by, err:''}">修改</button><button class="soft warn" @click="dropGoal(g.id)">刪除目標</button><button class="add" style="grid-column:1/-1" @click="sheet = null">關閉</button></div>
+      </template></template>
+
+      <template v-else-if="sheet.kind === 'net'">
+        <div class="row"><h3>淨資產</h3><b class="num" style="font-size:22px">{{ hkd(net.total) }}</b></div><p class="mute" style="margin:4px 0">以 HKD 計，按現時匯率換算。</p>
+        <div v-for="x in [['錢包', net.cash], ['信用卡', net.card], ['借貸', net.loan], ['未清分帳', net.split], ['其他資產', net.own], ['其他負債', -net.debt]].filter(x => x[1])" :key="x[0]" class="row line"><span>{{ x[0] }}</span><span class="num">{{ hkd(x[1]) }}</span></div>
+        <template v-if="netPast.length > 1"><div class="lab">每{{ db.startDay === 1 ? '月' : '期' }}變化</div><div v-for="(x, i) in netPast" :key="x.p" class="row line"><span>{{ monthText(x.p) }}<br><span class="mute">{{ i ? '完結時' : '現時' }}</span></span><span style="text-align:right"><span class="num">{{ hkd(x.v) }}</span><br v-if="netPast[i + 1]"><span v-if="netPast[i + 1]" class="mute">{{ x.v >= netPast[i + 1].v ? '增加 ' : '減少 ' }}{{ hkd(Math.abs(x.v - netPast[i + 1].v)) }}</span></span></div><p class="mute" style="margin:4px 0">中途新增的錢包和資產，由加入當日起計算。</p></template>
+        <div class="lab">其他資產和負債</div>
+        <button v-for="a in db.assets" :key="a.id" class="row line" style="width:100%;text-align:left" @click="openAsset(a)"><span class="break">{{ a.name }}<br><span class="mute">{{ a.owe ? '負債' : '資產' }}　更新於{{ dayText(a.vals[a.vals.length - 1].at) }}</span></span><span class="num">{{ money(assetNow(a) * (a.owe ? -1 : 1), a.cur) }}</span></button>
+        <p v-if="!db.assets.length" class="mute">例如定期存款、股票或按揭。金額須自行更新。</p>
+        <button class="add" @click="openAsset(null)">新增資產或負債</button><button class="soft" style="width:100%;margin-top:10px" @click="sheet = null">關閉</button>
+      </template>
+
+      <form v-else-if="sheet.kind === 'asset'" @submit.prevent="saveAsset">
+        <h3>{{ sheet.id ? '更新金額' : '新增資產或負債' }}</h3>
+        <div v-if="!sheet.id" class="chips" style="margin-top:14px"><button type="button" :aria-pressed="!sheet.owe" @click="sheet.owe = false">資產</button><button type="button" :aria-pressed="sheet.owe" @click="sheet.owe = true">負債</button></div>
+        <label for="an">名稱</label><input id="an" class="field" v-model.trim="sheet.name" maxlength="16">
+        <template v-if="!sheet.id"><div class="lab">貨幣</div><div class="chips"><button v-for="c in CODES" :key="c" type="button" class="num" :aria-pressed="sheet.cur === c" @click="sheet.cur = c">{{ c }}</button></div></template>
+        <label for="av">現時金額（{{ sheet.cur }}）</label><input id="av" class="field num" inputmode="decimal" v-model.trim="sheet.v">
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+        <div class="row" style="margin-top:18px"><button v-if="sheet.id" type="button" class="soft warn" @click="dropAsset(sheet.id)">刪除</button><button v-else type="button" class="soft" @click="sheet = {kind:'net'}">取消</button><button class="cta">儲存</button></div>
+      </form>
+
+      <template v-else-if="sheet.kind === 'day'">
+        <h3>{{ dateText(sheet.k + 'T12:00') }}</h3>
+        <div v-for="(m, i) in dayList(sheet.k).inc" :key="'i' + i" class="row line"><span class="break">{{ m.note || m.cat }}<br><span class="mute">收入</span></span><span class="num">+{{ money(m.total, m.cur) }}</span></div>
+        <component :is="x.r ? 'button' : 'div'" v-for="(x, i) in dayList(sheet.k).out" :key="i" class="row line" style="width:100%;text-align:left" @click="x.r && (sheet = {kind:'record', r: x.r})"><span class="break">{{ x.name }}<br><span class="mute">{{ x.sub }}</span></span><span class="num">{{ hkd(x.v) }}</span></component>
+        <p v-if="!dayList(sheet.k).out.length && !dayList(sheet.k).inc.length">這一日沒有紀錄。</p><button class="add" @click="sheet = null">關閉</button>
+      </template>
+
+      <template v-else-if="sheet.kind === 'report'">
+        <h3>「{{ led.name }}」報告</h3><p v-if="report.days" style="margin:6px 0">{{ dateText(report.a) }}至{{ dateText(report.b) }}，共 {{ report.days }} 日</p>
+        <template v-if="led.me"><div class="row line"><b>我的支出</b><b class="num">{{ hkd(report.mine) }}</b></div><div v-if="report.days" class="row line"><span>平均每日</span><span class="num">{{ hkd(Math.round(report.mine / report.days)) }}</span></div></template>
+        <div v-if="splitRecords.length" class="row line"><span>全體分帳總額</span><span class="num">{{ money(groupTotal, sCur) }}</span></div>
+        <p v-if="led.subs.length" class="mute" style="margin:6px 0">不包括固定支出和手續費。</p>
+        <template v-if="led.me && report.cats.length"><div class="lab">我的支出類別</div><div v-for="x in report.cats" :key="x[0]" class="row line"><span class="break">{{ x[0] }}</span><span class="num">{{ hkd(x[1]) }}</span></div></template>
+        <div class="lab">各貨幣帳單總額</div><div v-for="x in report.curs" :key="x[0]" class="row line"><span>{{ x[0] }}</span><span class="num">{{ money(x[1], x[0]) }}</span></div>
+        <template v-if="splitRecords.length"><div class="lab">成員</div><div v-for="p in people" :key="p.name" class="row line"><span class="break">{{ p.name }}<br><span class="mute">消費 {{ money(p.used, sCur) }}</span></span><span>{{ p.net > EPS[sCur] ? '應收 ' + money(p.net, sCur) : p.net < -EPS[sCur] ? '應付 ' + money(-p.net, sCur) : '已結清' }}</span></div>
+          <div class="row line"><span>已還款</span><span class="num">{{ money(report.paid, sCur) }}</span></div><div class="row line"><span>未還款</span><span class="num">{{ money(report.left, sCur) }}</span></div></template>
+        <div class="row" style="margin-top:16px"><button class="soft" @click="sheet = null">關閉</button><button class="cta" @click="copyReport">複製報告</button></div>
+      </template>
+
+      <form v-else-if="sheet.kind === 'csv'" @submit.prevent="exportCsv">
+        <h3>匯出 CSV</h3>
+        <div class="lab">帳簿</div><div class="chips"><button v-for="l in db.ledgers" :key="l.id" type="button" :aria-pressed="!!sheet.on[l.id]" @click="sheet.on[l.id] = !sheet.on[l.id]">{{ l.name }}</button><button v-if="db.money" type="button" :aria-pressed="sheet.shared" @click="sheet.shared = !sheet.shared">收入和錢包</button></div>
+        <div class="lab">日期</div><div class="chips"><button v-for="(t, i) in [W, db.startDay === 1 ? '上月' : '上期', '今年', '全部']" :key="t" type="button" @click="csvSpan(i)">{{ t }}</button></div>
+        <label for="cf">由</label><input id="cf" class="field" type="date" v-model="sheet.from"><label for="ct">至</label><input id="ct" class="field" type="date" v-model="sheet.to">
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+        <div class="row" style="margin-top:18px"><button type="button" class="soft" @click="sheet = null">取消</button><button class="cta">匯出</button></div>
       </form>
 
       <template v-else-if="sheet.kind === 'loan'"><template v-for="o in db.loans.filter(o => o.id === sheet.id)" :key="o.id">
@@ -470,7 +624,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <p style="margin:6px 0 10px">{{ dayText(o.at) }}　共 {{ money(o.amt, o.cur) }}，{{ loanLeft(o) > 0 ? '尚欠 ' + money(loanLeft(o), o.cur) : loanLeft(o) < 0 ? '多還 ' + money(-loanLeft(o), o.cur) : '已還清' }}</p>
         <div v-for="b in o.backs" :key="b.id" class="row line"><span>還款<br><span class="mute">{{ dayText(b.at) }}{{ b.w && walletBy(b.w) ? '　' + walletBy(b.w).name : '' }}</span></span><span class="num">{{ money(b.amt, o.cur) }}</span><button class="step" style="background:none" aria-label="刪除這次還款" @click="o.backs = o.backs.filter(x => x.id !== b.id)">×</button></div>
         <form v-if="loanLeft(o) > 0" @submit.prevent="saveBack"><label for="ba">記錄還款（{{ o.cur }}）</label><input id="ba" class="field num" inputmode="decimal" v-model.trim="sheet.amt" :placeholder="String(loanLeft(o))">
-          <template v-if="walletsIn(o.cur).length"><label>{{ o.dir === 'lend' ? '存入錢包' : '付款錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(o.cur)" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select></template>
+          <template v-if="walletsIn(o.cur).length"><label>{{ o.dir === 'lend' ? '存入錢包' : '付款錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(o.cur)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></template>
           <label for="bd">日期</label><input id="bd" class="field" type="date" v-model="sheet.date" :max="dateKey(now)"><p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
           <button class="cta" style="width:100%;margin-top:14px">記錄還款</button></form>
         <div class="row" style="margin-top:14px"><button class="soft warn" @click="dropLoan(o.id)">刪除借貸</button><button class="soft" @click="sheet = null">關閉</button></div>
@@ -481,7 +635,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <label for="pa">還款金額（{{ sCur }}）</label><input id="pa" class="field num" inputmode="decimal" v-model.trim="sheet.amt">
         <p v-if="sheet.due && Number(sheet.amt) > 0" class="mute" role="status" style="margin:6px 0 0">{{ Number(sheet.amt) < sheet.due ? '還款後尚欠 ' + money(sheet.due - Number(sheet.amt), sCur) : Number(sheet.amt) > sheet.due ? '多還 ' + money(Number(sheet.amt) - sheet.due, sCur) + '，會變成' + sheet.from + '應收的款項' : '還款後全數還清' }}</p>
         <div class="lab">方式（可不選）</div><div class="chips"><button v-for="w in PAYWAYS" :key="w" type="button" :aria-pressed="sheet.how === w" @click="sheet.how = sheet.how === w ? '' : w">{{ w }}</button></div>
-        <template v-if="sheet.mine"><template v-if="walletsIn(sCur).length"><label>{{ sheet.to === led.me ? '存入錢包' : '付款錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(sCur)" :key="w.id" :value="w.id">{{ w.name }}（{{ money(balance(w), w.cur) }}）</option></select></template></template>
+        <template v-if="sheet.mine"><template v-if="walletsIn(sCur).length"><label>{{ sheet.to === led.me ? '存入錢包' : '付款錢包' }}</label><select class="field" v-model="sheet.w" aria-label="錢包"><option value="">不使用錢包</option><option v-for="w in walletsIn(sCur)" :key="w.id" :value="w.id">{{ walOpt(w) }}</option></select></template></template>
         <label for="pd">日期</label><input id="pd" class="field" type="date" v-model="sheet.date" :max="dateKey(now)">
         <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
         <div class="row" style="margin-top:18px"><button v-if="sheet.p" type="button" class="soft warn" @click="unpay(sheet.p)">刪除還款</button><button v-else type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
@@ -508,9 +662,9 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-else-if="sheet.kind === 'import'">
         <h3>匯入備份</h3>
         <p>{{ sheet.savedAt ? dayText(sheet.savedAt) + '匯出，' : '' }}共 {{ sheet.d.ledgers.length }} 本帳簿、{{ sheet.d.ledgers.reduce((t, l) => t + l.records.length, 0) }} 項紀錄：{{ sheet.d.ledgers.map(l => l.name).join('、') }}</p>
-        <div class="lab">加入</div><p class="mute" style="margin:0 0 8px">保留現有帳簿，並把備份內的帳簿加為新帳簿。不包括備份內的收入、錢包和借貸。</p>
+        <div class="lab">加入</div><p class="mute" style="margin:0 0 8px">保留現有帳簿，並把備份內的帳簿加為新帳簿。不包括備份內的收入、錢包和其他資產。</p>
         <button class="soft" style="width:100%" @click="restore(sheet.d, false)">加入為新帳簿</button>
-        <div class="lab">取代</div><p class="mute" style="margin:0 0 8px">現有的所有帳簿、收入和錢包會被刪除，換成備份的內容。適合更換手機時使用。</p>
+        <div class="lab">取代</div><p class="mute" style="margin:0 0 8px">現有的所有帳簿、收入和資產會被刪除，換成備份的內容。適合更換手機時使用。</p>
         <button class="cta" style="width:100%" @click="restore(sheet.d, true)">取代現有資料</button>
         <button class="add" style="margin-top:12px" @click="sheet = null">取消</button>
       </template>
@@ -528,8 +682,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 <script src="vue-3.3.4.js"></script>
 <script>window.Vue || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"><\/script>')</script>
 <script>
-const STORE = 'js_v10', OLD_STORES = ['js_v9', 'js_v8'];                      // 升級時舊資料原封不動，可作回復之用
-const FORMAT = 3;
+const STORE = 'js_v11', OLD_STORES = ['js_v10', 'js_v9', 'js_v8'];                      // 升級時舊資料原封不動，可作回復之用
+const FORMAT = 4;
 const CODES = ['HKD', 'JPY', 'KRW', 'TWD'];
 const FALLBACK = { HKD: 1, JPY: 0.051, KRW: 0.0056, TWD: 0.24 };   // 1 單位兌 HKD
 const SIGN = { HKD: '$', JPY: '¥', KRW: '₩', TWD: 'NT$' };
@@ -547,8 +701,9 @@ const TABS = [
 const DIGITS = { HKD: 2, JPY: 0, KRW: 0, TWD: 0 };                    // 各貨幣的小數位
 
 const FIXED = '固定支出', PAYWAYS = ['現金', '轉數快', '銀行轉帳', '其他'];
-const INCOMES = ['薪金', '花紅', '利息', '禮金', '其他'], KINDS = ['現金', '銀行', '八達通', '電子錢包', '其他'];
+const INCOMES = ['薪金', '花紅', '利息', '禮金', '回贈', '其他'], KINDS = ['現金', '銀行', '八達通', '電子錢包', '其他'];
 const FEE = '手續費', GAP = '對帳差額';                                // 由轉帳和對帳產生的支出類別
+const CARD = '信用卡';
 const EVERY = { 1: '每月', 3: '每季', 12: '每年' };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -670,18 +825,59 @@ function settle(net, eps) {
 
 const newLedger = (name, members = ['我'], me = '我', cats = CATS) => ({ id: uid(), name, members, me, cur: 'HKD', settleCur: 'HKD', lock: null, cats: [...cats], budgets: [], roll: null, tpls: [], records: [], pays: [], subs: [] });
 
+// 第四版加入儲蓄目標和其他資產；信用卡是附有 card 資料的錢包。
+const upgrade4 = db => ({ ...db, v: FORMAT, goals: [], assets: [] });
+
 // 第三版加入所有帳簿共用的收入、錢包和借貸。同時確保每筆紀錄的編號不重複。
 function upgradeDb(db) {
   const seen = new Set(), once = r => { if (seen.has(r.id)) return { ...r, id: uid() }; seen.add(r.id); return r; };
-  return { ...db, v: FORMAT, money: false, allBooks: false, wallets: [], moves: [], loans: [], lastW: '', ledgers: db.ledgers.map(l => ({ ...l, records: l.records.map(once) })) };
+  return { ...db, money: false, allBooks: false, wallets: [], moves: [], loans: [], lastW: '', ledgers: db.ledgers.map(l => ({ ...l, records: l.records.map(once) })) };
+}
+
+// ---- 信用卡：帳單以截數日所在的月份命名。更改截數日只影響之後的帳單。----
+const cardTerm = (c, m) => c.terms.filter(t => t.from <= m).pop() || c.terms[0];
+const closeOf = (c, m) => dayIn(m, cardTerm(c, m).stmt);
+const stmtOf = (c, t) => { const m = monthKey(t); return dateKey(t) <= dateKey(closeOf(c, m)) ? m : shiftMonth(m, 1); };
+function dueOf(c, m) { const day = cardTerm(c, m).due, d = dayIn(m, day); return dateKey(d) > dateKey(closeOf(c, m)) ? d : dayIn(shiftMonth(m, 1), day); }
+// 分期：把消費分到各期帳單。提前清還後，餘下各期歸入當時的帳單，之後不再收手續費。
+function planParts(x, w) {
+  const p = x.plan, first = shiftMonth(stmtOf(w.card, x.at), x.next ? 1 : 0);
+  const stop = p.early ? [first, stmtOf(w.card, p.early)].sort()[1] : '9999-12';
+  return apportion(toUnits(x.paid ?? x.total, w.cur), Array(p.n).fill(1)).map((u, i) => {
+    const m = shiftMonth(first, i), over = m > stop;
+    return { i, m: over ? stop : m, u, fee: over ? 0 : p.once ? (i ? 0 : p.fee) : p.fee, at: p.once ? x.at + 1 : closeOf(w.card, m).getTime() };
+  });
+}
+const planOn = (x, w) => x.plan && w && w.card && x.at >= w.openAt;
+// 由流水推算帳單。還款由最早的帳單開始抵銷；退款和回贈計入收到當期的帳單。
+function cardInfo(w, flow, now) {
+  const c = w.card, ch = {}, put = (m, u) => { ch[m] = (ch[m] || 0) + u; }, U = v => toUnits(v, w.cur), V = u => fromUnits(u, w.cur);
+  const open = stmtOf(c, w.openAt), cur = stmtOf(c, now); let paid = 0;
+  put(shiftMonth(open, -1), U(c.billed)); put(open, -U(w.open) - U(c.billed));
+  flow.forEach(e => {
+    const x = e.ref && e.ref.x;
+    if (e.ref && e.ref.kind === 'xfer' && e.amt > 0) paid += U(e.amt);
+    else if (e.fee) put(e.fee, -U(e.amt));
+    else if (e.ref && e.ref.kind === 'record') { if (planOn(x, w)) planParts(x, w).forEach(p => put(p.m, p.u)); else put(shiftMonth(stmtOf(c, e.at), x.next ? 1 : 0), -U(e.amt)); }
+    else put(stmtOf(c, e.at), -U(e.amt));
+  });
+  const months = Object.keys(ch).filter(m => ch[m]).sort(), closed = months.filter(m => m < cur), sum = l => l.reduce((t, m) => t + ch[m], 0);
+  let pool = paid + closed.reduce((t, m) => t + Math.max(0, -ch[m]), 0);
+  const bills = closed.map(m => { const v = Math.max(0, ch[m]), used = Math.min(pool, v); pool -= used; return { m, amt: V(ch[m]), left: V(v - used), close: closeOf(c, m), due: dueOf(c, m) }; });
+  const billed = bills.reduce((t, b) => t + U(b.left), 0), first = bills.find(b => b.left > 0);
+  return { cur, close: closeOf(c, cur), billed: V(billed), unbilled: V(ch[cur] || 0), later: V(sum(months.filter(m => m > cur))), credit: V(pool), debt: V(sum(months) - paid), due: first ? first.due : null, bills: bills.reverse() };
 }
 
 // 錢包流水：由所有紀錄推算，不另存結餘。校正是檢查點，差額 = 實際結餘 - 當時推算的結餘。
-function walletFlows(db) {
+function walletFlows(db, now) {
   const out = Object.fromEntries(db.wallets.map(w => [w.id, []]));
-  const add = (w, at, amt, label, ref) => { if (w && out[w]) out[w].push({ at, amt, label, ref }); };
+  const add = (w, at, amt, label, ref, more) => { if (w && out[w]) out[w].push({ at, amt, label, ref, ...more }); };
   db.ledgers.forEach(l => {
-    l.records.forEach(x => add(x.w, x.at, -(x.paid ?? x.total), x.note || x.cat, { kind: 'record', x }));
+    l.records.forEach(x => {
+      const ref = { kind: 'record', x }, w = x.plan && db.wallets.find(w => w.id === x.w);
+      add(x.w, x.at, -(x.paid ?? x.total), x.note || x.cat, ref);
+      if (planOn(x, w)) planParts(x, w).forEach(p => { if (p.fee && (x.plan.once || p.at <= now)) add(x.w, p.at, -p.fee, '分期手續費：' + (x.note || x.cat), ref, { fee: p.m }); });
+    });
     l.pays.forEach(p => add(p.w, p.at, p.dir === 'in' ? p.amt : -p.amt, p.from + ' 還給 ' + p.to, null));
     l.subs.forEach(s => Object.values(s.done).forEach(d => { if (!d.skip) add(d.w, d.at, -d.amt, s.name, null); }));
   });
@@ -690,7 +886,8 @@ function walletFlows(db) {
     if (m.kind === 'in') add(m.w, m.at, m.paid ?? m.total, m.note || m.cat, ref);
     else if (m.kind === 'xfer') {
       const name = id => (db.wallets.find(w => w.id === id) || { name: '已刪除的錢包' }).name;
-      add(m.from, m.at, -(m.amt + m.fee), '轉到' + name(m.to) + (m.fee ? '（包括手續費）' : ''), ref); add(m.to, m.at, m.got, '由' + name(m.from) + '轉入', ref);
+      const cardOf = id => db.wallets.some(w => w.id === id && w.card);
+      add(m.from, m.at, -(m.amt + m.fee), (cardOf(m.to) ? '還卡數：' : '轉到') + name(m.to) + (m.fee ? '（包括手續費）' : ''), ref); add(m.to, m.at, m.got, '由' + name(m.from) + (cardOf(m.to) ? '還款' : '轉入'), ref);
     } else if (out[m.w]) out[m.w].push({ at: m.at, to: m.to, label: '校正結餘', ref });
   });
   db.loans.forEach(o => { const sign = o.dir === 'lend' ? -1 : 1; add(o.w, o.at, sign * o.amt, o.dir === 'lend' ? '借給 ' + o.who : '向 ' + o.who + ' 借入', { kind: 'loan', x: o }); o.backs.forEach(b => add(b.w, b.at, -sign * b.amt, o.dir === 'lend' ? o.who + ' 還款' : '還款給 ' + o.who, { kind: 'loan', x: o })); });
@@ -717,7 +914,7 @@ function load() {
   if (valid(saved)) return saved;
   const broken = localStorage.getItem(STORE), olds = OLD_STORES.map(read).filter(valid);
   if (broken) try { localStorage.setItem(STORE + '_bad', broken); } catch (e) { /* 空間不足時略過 */ }
-  if (olds.length) { const old = olds[0]; return upgradeDb(old.v === 2 ? old : { ...old, startDay: 1, ledgers: old.ledgers.map(upgradeLedger) }); }
+  if (olds.length) { const old = olds[0]; return upgrade4(old.v === 3 ? old : upgradeDb(old.v === 2 ? old : { ...old, startDay: 1, ledgers: old.ledgers.map(upgradeLedger) })); }
   const first = p => { for (const v of ['13', '12', '11', '10']) { const x = read(p + '_v7_' + v); if (Array.isArray(x)) return x; } return []; };
   const oldH = first('js_h').filter(h => h && typeof h === 'object'), oldM = first('js_m').filter(m => typeof m === 'string');
   const daily = newLedger('日常'), db = { v: FORMAT, startDay: 1, ledgers: [daily], active: daily.id, rates: { ...FALLBACK }, ratesAt: 0 };
@@ -731,7 +928,7 @@ function load() {
     }));
     db.ledgers.unshift(trip); db.active = trip.id;
   }
-  return upgradeDb(db);
+  return upgrade4(upgradeDb(db));
 }
 
 // 檢查備份檔並只取出認識的欄位；內容不正確時會擲出錯誤，不會匯入一半。
@@ -749,11 +946,12 @@ function readBackup(text) {
   const mon = x => { need(/^\d{4}-\d\d$/.test(x)); return x; };
   const form = x => { const h = obj(x); need([0, 1, 2, 3].includes(h.how)); return { how: h.how, rest: h.rest !== false, off: map(h.off, flag), qty: map(h.qty, fin), fix: map(h.fix, expr), items: arr(h.items).map(i => ({ id: uid(), name: str(i.name), expr: expr(i.expr), off: map(i.off, flag) })) }; };
   const file = obj(JSON.parse(text));
-  need(file.app === 'jausou' && [1, 2, FORMAT].includes(file.version));
+  need(file.app === 'jausou' && [1, 2, 3, FORMAT].includes(file.version));
   const day = x => { need(Number.isInteger(x) && x >= 1 && x <= 31); return x; };
   const split = r => { need(r.type === 'self' || r.type === 'split'); return { type: r.type, note: str(r.note, 500), cat: str(r.cat, 12), cur: cur(r.cur), total: fin(r.total), payer: str(r.payer), splits: map(r.splits, fin), ...(r.form ? { form: form(r.form) } : {}) }; };
   const d = obj(file.data), id = x => { need(str(x)); return str(x); };
-  const wallets = arr(d.wallets || []).map(w => ({ id: id(w.id), name: str(w.name), kind: KINDS.includes(w.kind) ? w.kind : '其他', cur: cur(w.cur), open: fin(w.open), openAt: time(w.openAt), hidden: !!w.hidden }));
+  const card = c => { need(arr(c.terms).length); return { billed: fin(c.billed), terms: c.terms.map(t => ({ from: mon(t.from), stmt: day(t.stmt), due: day(t.due) })) }; };
+  const wallets = arr(d.wallets || []).map(w => ({ id: id(w.id), name: str(w.name), kind: w.card ? CARD : KINDS.includes(w.kind) ? w.kind : '其他', cur: cur(w.cur), open: fin(w.open), openAt: time(w.openAt), hidden: !!w.hidden, ...(w.card ? { card: card(w.card) } : {}) }));
   const wid = x => wallets.some(w => w.id === x) ? x : '', paid = x => x.paid === undefined ? {} : { paid: fin(x.paid) }, pos = x => { need(fin(x) >= 0); return x; };
   const moves = arr(d.moves || []).map(m => {
     const o = { id: id(m.id), kind: m.kind, at: time(m.at) };
@@ -761,6 +959,9 @@ function readBackup(text) {
     if (m.kind === 'xfer') { need(wid(m.from) && wid(m.to)); return { ...o, from: m.from, to: m.to, amt: plus(m.amt), got: plus(m.got), fee: pos(m.fee), rate: plus(m.rate), note: str(m.note, 500), book: str(m.book) }; }
     need(m.kind === 'fix' && wid(m.w)); return { ...o, w: m.w, to: fin(m.to), count: !!m.count, rate: plus(m.rate), book: str(m.book) };
   });
+  const plan = p => { need(Number.isInteger(p.n) && p.n >= 2 && p.n <= 60); return { n: p.n, fee: pos(p.fee), once: !!p.once, early: p.early ? time(p.early) : 0, rate: plus(p.rate) }; };
+  const goals = arr(d.goals || []).map(g => { need(!g.by || /^\d{4}-\d\d-\d\d$/.test(g.by)); return { id: id(g.id), name: str(g.name), target: plus(g.target), by: g.by || '', adds: arr(g.adds).map(a => ({ id: id(a.id), at: time(a.at), amt: fin(a.amt), w: wid(a.w) })) }; });
+  const assets = arr(d.assets || []).map(a => { need(arr(a.vals).length); return { id: id(a.id), name: str(a.name), owe: !!a.owe, cur: cur(a.cur), vals: a.vals.map(v => ({ id: id(v.id), at: time(v.at), v: pos(v.v) })) }; });
   const loans = arr(d.loans || []).map(o => { need(o.dir === 'lend' || o.dir === 'borrow'); return { id: id(o.id), who: str(o.who), dir: o.dir, cur: cur(o.cur), amt: plus(o.amt), at: time(o.at), w: wid(o.w), note: str(o.note, 500), backs: arr(o.backs).map(b => ({ id: id(b.id), at: time(b.at), amt: plus(b.amt), w: wid(b.w) })) }; });
   const ledgers = arr(d.ledgers).map(l => {
     if (file.version === 1) l = upgradeLedger(l);
@@ -771,7 +972,7 @@ function readBackup(text) {
       cats: [...new Set(arr(l.cats).map(c => str(c, 12)))], roll: l.roll ? mon(l.roll) : null,
       budgets: arr(l.budgets).map(b => ({ from: mon(b.from), total: Math.max(0, fin(b.total)), cats: map(b.cats, plus) })),
       tpls: arr(l.tpls).map(t => ({ id: str(t.id), name: str(t.name), rec: split(obj(t.rec)) })),
-      records: arr(l.records).map(r => ({ id: str(r.id), at: time(r.at), rate: plus(r.rate), manual: !!r.manual, ...split(r), ...(wid(r.w) ? { w: r.w, ...paid(r) } : {}), ...(r.refund ? { refund: str(r.refund) } : {}) })),
+      records: arr(l.records).map(r => ({ id: str(r.id), at: time(r.at), rate: plus(r.rate), manual: !!r.manual, ...split(r), ...(wid(r.w) ? { w: r.w, ...paid(r), ...(r.next ? { next: true } : {}), ...(r.plan ? { plan: plan(r.plan) } : {}) } : {}), ...(r.refund ? { refund: str(r.refund) } : {}) })),
       pays: arr(l.pays).map(p => ({ id: str(p.id), from: str(p.from), to: str(p.to), amt: fin(p.amt), at: time(p.at), how: p.how ? str(p.how) : '', ...(wid(p.w) ? { w: p.w, dir: p.dir === 'in' ? 'in' : 'out' } : {}) })),
       subs: arr(l.subs).map(s => {
         need(arr(s.spans).length && arr(s.terms).length);
@@ -784,7 +985,7 @@ function readBackup(text) {
     return out;
   });
   need(ledgers.length && new Set(ledgers.map(l => l.id)).size === ledgers.length);
-  return { savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), money: !!d.money, allBooks: !!d.allBooks, wallets, moves, loans, lastW: wid(d.lastW), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
+  return { savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), money: !!d.money, allBooks: !!d.allBooks, wallets, moves, loans, goals, assets, lastW: wid(d.lastW), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
 }
 
 const copy = x => JSON.parse(JSON.stringify(x));
@@ -796,11 +997,11 @@ else Vue.createApp({
     const db = load();
     const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
     db.active = led.id;
-    return { db, tab: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', showAll: false, padShut: false, newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
+    return { db, tab: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: false, newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
-    Object.assign(this, { LIMIT: 20, FIXED, PAYWAYS, INCOMES, KINDS, EVERY, budgetAt, termAt, CODES, TABS, EPS, calc, money, dateKey, shiftMonth,
+    Object.assign(this, { LIMIT: 20, CARD, VIEWS: ['類別', '日曆', '趨勢', '摘要'], FIXED, PAYWAYS, INCOMES, KINDS, EVERY, budgetAt, termAt, CODES, TABS, EPS, calc, money, dateKey, shiftMonth,
       HOWS: ['平均分', '按份數', '各人金額', '逐項'],
       TIPS: ['點選姓名可剔除成員', '小童可按半份計算', '逐一輸入各人的金額', '輸入每項金額，再選擇分攤者'],
       KEYS: ['C', '+10%', '⌫', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '.', '0', '00', '記帳'],
@@ -932,14 +1133,21 @@ else Vue.createApp({
     whole() { return this.all || this.db.ledgers.length === 1; },
     books() { return this.all ? this.db.ledgers : [this.led]; },
     homes() { const o = new Map(); this.db.ledgers.forEach(l => l.records.forEach(r => o.set(r.id, l))); return o; },
-    flows() { return walletFlows(this.db); },
-    // 手續費和計入支出的對帳差額（HKD）
+    flows() { return walletFlows(this.db, this.now); },
+    cards() { return Object.fromEntries(this.db.wallets.filter(w => w.card).map(w => [w.id, cardInfo(w, this.flows[w.id], this.now)])); },
+    // 七日內到期或已逾期的卡數
+    cardDues() {
+      const soon = this.now + 7 * 864e5;
+      return this.openWallets.filter(w => w.card && this.cards[w.id].due && dateKey(this.cards[w.id].due) <= dateKey(soon)).map(w => ({ w, ...this.cards[w.id] })).sort((a, b) => a.due - b.due);
+    },
+    // 轉帳和分期手續費，以及計入支出的對帳差額（HKD）
     extras() {
       const out = [];
       this.db.moves.forEach(m => {
         if (m.kind === 'xfer' && m.fee) out.push({ at: m.at, book: m.book, cat: FEE, v: m.fee * m.rate });
         if (m.kind === 'fix' && m.count) { const e = (this.flows[m.w] || []).find(e => e.ref && e.ref.x.id === m.id); if (e && e.amt) out.push({ at: m.at, book: m.book, cat: GAP, v: -e.amt * m.rate }); }
       });
+      this.db.ledgers.forEach(l => l.records.forEach(x => { const w = x.plan && this.walletBy(x.w); if (planOn(x, w)) planParts(x, w).forEach(p => { if (p.fee && (x.plan.once || p.at <= this.now)) out.push({ at: p.at, book: l.id, cat: FEE, v: p.fee * x.plan.rate }); }); }));
       return out;
     },
     // 每本帳簿、每個週期、每個類別的個人支出（不包括固定支出）；'' 是帳簿已刪除的手續費和差額
@@ -951,7 +1159,59 @@ else Vue.createApp({
     },
     sums() { return this.sumsBy[this.led.id]; },
     openWallets() { return this.db.money ? this.db.wallets.filter(w => !w.hidden) : []; },
-    walletTotal() { return this.db.wallets.reduce((t, w) => t + this.balance(w) * this.rateOf(w.cur), 0); },
+    net() { return this.netAt(Infinity); },
+    // 每期完結時的淨資產；由第一個錢包或資產加入時開始
+    netPast() {
+      const t = Math.min(...this.db.wallets.map(w => w.openAt), ...this.db.assets.map(a => a.vals[0].at)), out = [];
+      if (!Number.isFinite(t)) return out;
+      for (let p = this.thisMonth, i = 0; i < 6 && p >= periodOf(t, this.db.startDay); p = shiftMonth(p, -1), i++) out.push({ p, v: i ? this.netAt(dayIn(shiftMonth(p, 1), this.db.startDay).getTime() - 1).total : this.net.total });
+      return out;
+    },
+
+    // ---- 日曆、趨勢、比較 ----
+    dayCells() {
+      const p = this.month, a = this.startOf(p), b = this.startOf(shiftMonth(p, 1)), days = this.tally(a, b).days, max = Math.max(0, ...Object.values(days));
+      const bills = new Set(this.books.flatMap(l => this.billsBetween(a, b, l)).filter(x => x.amt).map(x => dateKey(x.date))), inc = new Set(this.whole ? this.db.moves.filter(m => m.kind === 'in').map(m => dateKey(m.at)) : []);
+      const d = dayIn(p, this.db.startDay), out = Array.from({ length: d.getDay() }, (_, i) => ({ key: 'x' + i }));
+      for (; dateKey(d) < b; d.setDate(d.getDate() + 1)) { const key = dateKey(d), v = days[key] || 0; out.push({ key, n: d.getDate(), v, lvl: v > 0 ? Math.ceil(v / max * 4) : 0, bill: bills.has(key), inc: inc.has(key) }); }
+      return out;
+    },
+    trend() {
+      const list = [5, 4, 3, 2, 1, 0].map(i => { const p = shiftMonth(this.thisMonth, -i); return { p, out: this.viewSum(p), in: this.db.money && this.whole ? this.incomeIn(p) : 0 }; });
+      const max = Math.max(1, ...list.map(x => Math.max(x.out, x.in))), first = list.findIndex(x => x.out || x.in), done = first < 0 ? [] : list.slice(first, 5);
+      return { list, max, avg: done.length ? done.reduce((t, x) => t + x.out, 0) / done.length : 0, n: done.length };
+    },
+    picked() { return this.trend.list.find(x => x.p === this.pickP) || this.trend.list[5]; },
+    // 與上期比較：進行中的一期只比較相同日數，已完結的比較整期
+    versus() {
+      const p = this.month, q = shiftMonth(p, -1), a = this.startOf(p), qa = this.startOf(q), live = p === this.thisMonth, days = Math.round((new Date(dateKey(this.now) + 'T00:00') - new Date(a + 'T00:00')) / 864e5) + 1;
+      const now = this.tally(a, live ? this.addDays(a, days) : this.startOf(shiftMonth(p, 1))).cats, old = this.tally(qa, live ? [this.addDays(qa, days), a].sort()[0] : a).cats, sum = o => Object.values(o).reduce((x, y) => x + y, 0);
+      const A = sum(now), B = sum(old), rows = [...new Set([...Object.keys(now), ...Object.keys(old)])].map(name => ({ name, d: (now[name] || 0) - (old[name] || 0) })).filter(x => Math.abs(x.d) >= .5).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+      return { has: Object.keys(old).length > 0, live, A, B, d: A - B, rows, word: '上' + (this.db.startDay === 1 ? '月' : '期') + (live ? '同期' : '') };
+    },
+    versusText() {
+      const v = this.versus; if (!v.has) return v.word + '沒有支出，未能比較。';
+      return Math.abs(v.d) < .5 ? '與' + v.word + '相同。' : '比' + v.word + (v.d > 0 ? '多 ' : '少 ') + this.hkd(Math.abs(v.d)) + (v.B > 0 ? '（' + Math.round(Math.abs(v.d) / v.B * 100) + '%）' : '') + '。';
+    },
+    digest() {
+      const p = this.month, out = this.viewSum(p), W = this.db.startDay === 1 ? '月' : '期', top = this.catSums[0], fixed = this.books.reduce((t, l) => t + this.fixedSum(p, l), 0), rows = [];
+      if (this.db.money && this.whole) rows.push(['總收入', this.hkd(this.incomeIn(p))]);
+      rows.push(['我的總支出', this.hkd(out)]);
+      if (this.db.money && this.whole) rows.push(['淨結餘', this.hkd(this.incomeIn(p) - out)]);
+      if (!this.all && budgetAt(this.led, p).total) rows.push(['預算', this.hkd(this.availIn(p)) + '，' + this.gapText(this.availIn(p) - out)]);
+      if (top && top.v > 0) rows.push(['最大支出類別', top.name + ' ' + this.hkd(top.v)]);
+      if (fixed) rows.push(['固定支出', this.hkd(fixed)]);
+      rows.push(['有支出的日數', this.dayCells.filter(c => c.v > 0 && c.key <= dateKey(this.now)).length + ' 日']);
+      const owe = this.books.map(l => ({ l, v: this.meNet(l) })).filter(x => Math.abs(x.v) > EPS[this.curOf(x.l)]);
+      rows.push(['現時未清分帳', owe.length ? owe.map(x => (this.all ? x.l.name + ' ' : '') + (x.v > 0 ? '待收 ' : '待付 ') + money(Math.abs(x.v), this.curOf(x.l))).join('、') : '沒有']);
+      return { title: this.monthText(p) + (W === '月' ? '摘要' : ' 摘要') + (p === this.thisMonth ? '（截至' + (new Date(this.now).getMonth() + 1) + '月' + new Date(this.now).getDate() + '日）' : ''), rows };
+    },
+    // 帳簿報告（適合旅行完結後使用）
+    report() {
+      const l = this.led, rs = l.records, by = (key, val) => { const o = {}; rs.forEach(r => { o[key(r)] = (o[key(r)] || 0) + val(r); }); return Object.entries(o).filter(([, v]) => Math.abs(v) > .004).sort((a, b) => b[1] - a[1]); };
+      const at = rs.map(r => r.at), a = Math.min(...at), b = Math.max(...at), days = rs.length ? Math.round((new Date(dateKey(b) + 'T00:00') - new Date(dateKey(a) + 'T00:00')) / 864e5) + 1 : 0, mine = rs.reduce((t, r) => t + this.mineIn(r, l), 0);
+      return { a, b, days, mine, curs: by(r => r.cur, r => r.total), cats: by(r => r.cat, r => this.mineIn(r, l)), paid: l.pays.reduce((t, p) => t + p.amt, 0), left: this.transfers.reduce((t, x) => t + x.amt, 0) };
+    },
     formWallet() { const f = this.f; return this.openWallets.length && (f.type !== 'split' || f.payer === this.led.me) ? this.db.wallets.find(w => w.id === f.w) || null : null; },
     // 所選日期當日最後一次設定或校正結餘的時間
     checkpoint() {
@@ -998,20 +1258,7 @@ else Vue.createApp({
     sRate() { return this.led.lock ? this.led.lock.rate : this.rateOf(this.led.settleCur); },
     splitRecords() { return this.led.records.filter(r => r.type === 'split'); },
     groupTotal() { return this.splitRecords.reduce((t, r) => t + this.conv(r.total, r), 0); },
-    people() {
-      const p = {}, at = n => p[n] || (p[n] = { name: n, used: 0, net: 0 });
-      this.led.members.forEach(at);
-      this.splitRecords.forEach(r => {
-        at(r.payer).net += this.conv(r.total, r);
-        for (const n in r.splits) { const v = this.conv(r.splits[n], r); at(n).used += v; at(n).net -= v; }
-      });
-      this.led.pays.forEach(x => { at(x.from).net += x.amt; at(x.to).net -= x.amt; });
-      // 換算後的零碎小數化為最小單位，差額由金額最大者吸收，令應收與應付相等
-      const list = Object.values(p), c = this.sCur, u = list.map(x => toUnits(x.net, c)), big = u.reduce((a, v, i) => Math.abs(v) > Math.abs(u[a]) ? i : a, 0);
-      if (list.length) u[big] -= u.reduce((a, b) => a + b, 0);
-      list.forEach((x, i) => { x.net = fromUnits(u[i], c); });
-      return list;
-    },
+    people() { return this.peopleOf(this.led); },
     transfers() { return settle(Object.fromEntries(this.people.map(p => [p.name, p.net])), EPS[this.sCur]); },
 
     // ---- 轉盤 ----
@@ -1085,6 +1332,7 @@ else Vue.createApp({
     fit() { this.scale = Math.min(1, innerWidth / 390); },
     hkd(v) { return money(v, 'HKD'); },
     dayText(t) { const d = new Date(t), y = d.getFullYear(); return dateKey(t) === dateKey(this.now) && t !== this.now ? '今日' : (y === new Date(this.now).getFullYear() ? '' : y + '年') + (d.getMonth() + 1) + '月' + d.getDate() + '日'; },
+    dateText(t) { const d = new Date(t); return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'; },
     monthText(p) {
       const [y, k] = p.split('-');
       if (this.db.startDay === 1) return y + '年' + Number(k) + '月';
@@ -1097,7 +1345,56 @@ else Vue.createApp({
     pretty: e => e.replace(/-/g, '−'),
 
     rateOf(c) { return c === 'HKD' ? 1 : this.db.rates[c] || FALLBACK[c]; },
-    conv(v, r) { return r.cur === this.sCur ? v : v * r.rate / this.sRate; },
+    curOf: l => l.lock ? l.lock.cur : l.settleCur,
+    rateIn(l) { return l.lock ? l.lock.rate : this.rateOf(l.settleCur); },
+    conv(v, r, l = this.led) { return r.cur === this.curOf(l) ? v : v * r.rate / this.rateIn(l); },
+    peopleOf(l, until = Infinity) {
+      const p = {}, at = n => p[n] || (p[n] = { name: n, used: 0, net: 0 });
+      l.members.forEach(at);
+      l.records.forEach(r => {
+        if (r.type !== 'split' || r.at > until) return;
+        at(r.payer).net += this.conv(r.total, r, l);
+        for (const n in r.splits) { const v = this.conv(r.splits[n], r, l); at(n).used += v; at(n).net -= v; }
+      });
+      l.pays.forEach(x => { if (x.at <= until) { at(x.from).net += x.amt; at(x.to).net -= x.amt; } });
+      // 換算後的零碎小數化為最小單位，差額由金額最大者吸收，令應收與應付相等
+      const list = Object.values(p), c = this.curOf(l), u = list.map(x => toUnits(x.net, c)), big = u.reduce((a, v, i) => Math.abs(v) > Math.abs(u[a]) ? i : a, 0);
+      if (list.length) u[big] -= u.reduce((a, b) => a + b, 0);
+      list.forEach((x, i) => { x.net = fromUnits(u[i], c); });
+      return list;
+    },
+    meNet(l, until) { const x = l.me && this.peopleOf(l, until).find(p => p.name === l.me); return x ? x.net : 0; },
+
+    // ---- 按日期統計我的支出：a（包括）至 b（不包括），都是 YYYY-MM-DD ----
+    startOf(p) { return dateKey(dayIn(p, this.db.startDay)); },
+    addDays(k, n) { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return dateKey(d); },
+    billsBetween(a, b, l) {
+      const out = [];
+      l.subs.forEach(s => { for (let m = [a.slice(0, 7), s.spans[0].from].sort()[1], i = 0; m <= b.slice(0, 7) && i < 1200; m = shiftMonth(m, 1), i++) { const x = billIn(s, m), k = x && dateKey(x.date); if (x && k >= a && k < b) out.push(x); } });
+      return out;
+    },
+    tally(a, b) {
+      const cats = {}, days = {}, put = (k, cat, v) => { if (k >= a && k < b && v) { cats[cat] = (cats[cat] || 0) + v; days[k] = (days[k] || 0) + v; } };
+      this.books.forEach(l => { l.records.forEach(r => put(dateKey(r.at), r.cat, this.mineIn(r, l))); this.billsBetween(a, b, l).forEach(x => put(dateKey(x.date), FIXED, x.amt)); });
+      this.extras.forEach(x => { if (this.whole || x.book === this.led.id) put(dateKey(x.at), x.cat, x.v); });
+      return { cats, days };
+    },
+    dayList(k) {
+      const out = this.books.flatMap(l => [...l.records.filter(r => dateKey(r.at) === k).map(r => ({ name: r.note || r.cat, sub: (this.all ? l.name + '　' : '') + r.cat, v: this.mineIn(r, l), r })), ...this.billsBetween(k, this.addDays(k, 1), l).filter(x => x.amt).map(x => ({ name: x.s.name, sub: FIXED + (x.done ? '' : '　未確認'), v: x.amt }))]);
+      this.extras.forEach(x => { if (dateKey(x.at) === k && (this.whole || x.book === this.led.id)) out.push({ name: x.cat, sub: '錢包', v: x.v }); });
+      return { out, inc: this.whole ? this.db.moves.filter(m => m.kind === 'in' && dateKey(m.at) === k) : [] };
+    },
+    tiny: v => Math.abs(v) < .5 ? '' : Math.abs(v) < 9999.5 ? String(Math.round(v)) : Math.round(v / 1000) / 10 + '萬',
+
+    // ---- 淨資產（HKD，按現時匯率）----
+    netAt(t) {
+      const w = { cash: 0, card: 0 };
+      this.db.wallets.forEach(x => { if (x.openAt > t) return; const e = this.flows[x.id].filter(e => e.at <= t).pop(); w[x.card ? 'card' : 'cash'] += (e ? e.bal : x.open) * this.rateOf(x.cur); });
+      const loan = this.db.loans.reduce((s, o) => s + (o.at > t ? 0 : (o.dir === 'lend' ? 1 : -1) * (o.amt - o.backs.reduce((a, b) => a + (b.at <= t ? b.amt : 0), 0)) * this.rateOf(o.cur)), 0);
+      const split = this.db.ledgers.reduce((s, l) => { const v = this.meNet(l, t); return s + (Math.abs(v) > EPS[this.curOf(l)] ? v * this.rateIn(l) : 0); }, 0);
+      const val = owe => this.db.assets.reduce((s, a) => { const v = a.vals.filter(v => v.at <= t).pop(); return s + (a.owe === owe && v ? v.v * this.rateOf(a.cur) : 0); }, 0), own = val(false), debt = val(true);
+      return { ...w, loan, split, own, debt, total: w.cash + w.card + loan + split + own - debt };
+    },
     mineIn: (r, l) => (r.type === 'self' ? r.total : num(r.splits[l.me])) * r.rate,
     mine(r) { return this.mineIn(r, this.homes.get(r.id) || this.led); },
     spentOn(d) { return this.books.reduce((t, l) => t + l.records.reduce((t, r) => t + (dateKey(r.at) === d ? this.mineIn(r, l) : 0), 0), 0) + this.extras.reduce((t, x) => t + (dateKey(x.at) === d && (this.whole || x.book === this.led.id) ? x.v : 0), 0); },
@@ -1157,6 +1454,7 @@ else Vue.createApp({
       const r = { id: old ? old.id : uid(), at, type: f.type, note: f.note || (this.byItem ? titles.join('、').slice(0, 40) : ''), cat: f.cat, cur: f.cur, rate: this.rate, manual: f.cur !== 'HKD' && f.manual, total: this.sum, payer: split ? f.payer : '', splits: split ? { ...this.shares } : {} };
       if (old && !this.db.money) { if (old.w && (!split || f.payer === this.led.me)) { r.w = old.w; if (old.paid !== undefined) r.paid = old.paid * r.total / (old.total || 1); } }
       else this.linkWallet(r);
+      if (old && r.w && r.w === old.w) ['next', 'plan'].forEach(k => { if (old[k]) r[k] = copy(old[k]); });
       if (split) r.form = copy({ how: f.how, rest: f.rest, off: f.off, qty: f.qty, fix: f.fix, items: f.how === 3 ? f.items : [] });
       if (old) { this.led.records.splice(this.led.records.indexOf(old), 1, r); this.endEdit(); this.go(0); return this.say('已儲存修改', () => { const l = this.book(home), i = l ? l.records.findIndex(x => x.id === r.id) : -1; if (i >= 0) l.records.splice(i, 1, before); }); }
       const twin = this.led.records.some(x => dateKey(x.at) === f.date && x.total === r.total && x.cur === r.cur && x.cat === r.cat && x.note === r.note && x.type === r.type);
@@ -1216,18 +1514,49 @@ else Vue.createApp({
     cancelEdit() { this.endEdit(); this.go(0); },
 
     // ---- 備份 ----
-    async exportAll() {
-      const name = 'jausou-backup-' + dateKey(Date.now()) + '.json', text = JSON.stringify({ app: 'jausou', version: FORMAT, savedAt: Date.now(), data: this.db });
-      const file = new File([text], name, { type: 'application/json' });
-      let shared = false;
+    // 手機開啟分享選單，電腦直接下載；取消分享時傳回 false
+    async deliver(text, name, type) {
+      const file = new File([text], name, { type });
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); shared = true; } catch (e) { if (e.name === 'AbortError') return; }
+        try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
       }
-      if (!shared) {
-        const a = document.createElement('a'), url = URL.createObjectURL(file);
-        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const a = document.createElement('a'), url = URL.createObjectURL(file);
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return true;
+    },
+    async exportAll() {
+      if (await this.deliver(JSON.stringify({ app: 'jausou', version: FORMAT, savedAt: Date.now(), data: this.db }), 'jausou-backup-' + dateKey(Date.now()) + '.json', 'application/json')) { this.db.backupAt = Date.now(); this.say('已匯出備份'); }
+    },
+    openCsv(p) { this.sheet = { kind: 'csv', on: Object.fromEntries(this.db.ledgers.map(l => [l.id, this.all || l.id === this.led.id])), shared: this.db.money && this.whole, from: this.startOf(p), to: this.addDays(this.startOf(shiftMonth(p, 1)), -1), err: '' }; },
+    csvSpan(k) {
+      const x = this.sheet, p = k === 1 ? shiftMonth(this.thisMonth, -1) : this.thisMonth, y = dateKey(this.now).slice(0, 4);
+      if (k < 2) { x.from = this.startOf(p); x.to = this.addDays(this.startOf(shiftMonth(p, 1)), -1); }
+      else if (k === 2) { x.from = y + '-01-01'; x.to = y + '-12-31'; }
+      else { const at = [this.now, ...this.db.ledgers.flatMap(l => [...l.records, ...l.pays].map(r => r.at)), ...this.db.moves.map(m => m.at), ...this.db.loans.map(o => o.at), ...this.db.ledgers.flatMap(l => l.subs.map(s => new Date(s.spans[0].from + '-01T00:00').getTime()))]; x.from = dateKey(Math.min(...at)); x.to = dateKey(this.now); }
+    },
+    csvRows(x) {
+      const b = this.addDays(x.to, 1), inside = t => dateKey(t) >= x.from && dateKey(t) < b, out = [], n2 = v => Math.round(v * 100) / 100, wn = id => { const w = id && this.walletBy(id); return w ? w.name : ''; };
+      const row = (at, type, book, cat, note, cur, amt, rate, mine, who, w) => out.push({ at, v: [dateKey(at), type, book, cat, note, cur, n2(amt), rate, mine === '' ? '' : n2(mine), who, w] });
+      const books = this.db.ledgers.filter(l => x.on[l.id]);
+      books.forEach(l => {
+        l.records.forEach(r => { if (inside(r.at)) row(r.at, r.refund ? '退款' : r.type === 'split' ? '分帳' : '個人', l.name, r.cat, r.note, r.cur, r.total, r.rate, this.mineIn(r, l), r.payer, wn(r.w)); });
+        this.billsBetween(x.from, b, l).forEach(y => { if (y.amt) row(y.date.getTime(), FIXED + (y.done ? '' : '（未確認）'), l.name, FIXED, y.s.name, 'HKD', y.amt, 1, y.amt, '', y.done ? wn(y.done.w) : ''); });
+        l.pays.forEach(p => { if (inside(p.at)) row(p.at, '分帳還款', l.name, '', p.from + ' 還給 ' + p.to, this.curOf(l), p.amt, this.rateIn(l), '', p.from, wn(p.w)); });
+      });
+      this.extras.forEach(e => { const l = this.book(e.book); if (inside(e.at) && (l ? x.on[l.id] : x.shared)) row(e.at, e.cat, l ? l.name : '', e.cat, '', 'HKD', e.v, 1, e.v, '', ''); });
+      if (x.shared) {
+        this.db.moves.forEach(m => { if (inside(m.at)) { if (m.kind === 'in') row(m.at, '收入', '', m.cat, m.note, m.cur, m.total, m.rate, '', '', wn(m.w)); else if (m.kind === 'xfer') row(m.at, '錢包轉帳', '', '', wn(m.from) + ' 轉到 ' + wn(m.to) + '，收到 ' + m.got + ' ' + this.walletBy(m.to).cur, this.walletBy(m.from).cur, m.amt, m.rate, '', '', wn(m.from)); } });
+        this.db.loans.forEach(o => { const t = o.dir === 'lend'; if (inside(o.at)) row(o.at, t ? '借出' : '借入', '', '', o.who, o.cur, o.amt, this.rateOf(o.cur), '', '', wn(o.w)); o.backs.forEach(k => { if (inside(k.at)) row(k.at, '借貸還款', '', '', t ? o.who + ' 還款' : '還款給 ' + o.who, o.cur, k.amt, this.rateOf(o.cur), '', '', wn(k.w)); }); });
       }
-      this.db.backupAt = Date.now(); this.say('已匯出備份');
+      return out.sort((p, q) => p.at - q.at).map(r => r.v);
+    },
+    async exportCsv() {
+      const x = this.sheet; if (!x.from || !x.to || x.from > x.to) return x.err = '請選擇有效的日期範圍';
+      const rows = this.csvRows(x); if (!rows.length) return x.err = '所選範圍沒有紀錄';
+      // 文字以 = + - @ 開頭時加上單引號，避免試算表當作公式執行
+      const cell = v => typeof v === 'number' ? String(v) : '"' + (/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""') + '"';
+      const text = '\ufeff' + [['日期', '類型', '帳簿', '類別', '備註', '貨幣', '金額', '兌 HKD 匯率', '我的支出（HKD）', '付款人', '錢包'], ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+      if (await this.deliver(text, 'jausou-' + x.from + '-' + x.to + '.csv', 'text/csv')) { this.sheet = null; this.$nextTick(() => this.say('已匯出 ' + rows.length + ' 項紀錄')); }
     },
     async importFile(e) {
       const file = e.target.files[0]; e.target.value = '';
@@ -1242,7 +1571,7 @@ else Vue.createApp({
         // 只加入帳簿；錢包屬於整個 app，所以紀錄與原有錢包的連結要移除
         books.forEach(l => {
           const ids = {}; l.id = uid(); if (this.db.ledgers.some(x => x.name === l.name)) l.name += '（匯入）';
-          l.records.forEach(x => { ids[x.id] = uid(); x.id = ids[x.id]; delete x.w; delete x.paid; });
+          l.records.forEach(x => { ids[x.id] = uid(); x.id = ids[x.id]; delete x.w; delete x.paid; delete x.next; delete x.plan; });
           l.records.forEach(x => { if (x.refund) x.refund = ids[x.refund] || ''; });
           l.pays.forEach(p => { delete p.w; delete p.dir; }); l.subs.forEach(x => Object.values(x.done).forEach(y => { delete y.w; }));
         });
@@ -1281,20 +1610,37 @@ else Vue.createApp({
     balance(w) { const e = this.flows[w.id] || []; return e.length ? e[e.length - 1].bal : w.open; },
     toWallet(hkd, w) { return fromUnits(toUnits(hkd / this.rateOf(w.cur), w.cur), w.cur); },
     walletsIn(cur) { return this.openWallets.filter(w => w.cur === cur); },
-    defaultW(cur) { const w = this.walletsIn(cur).find(w => w.id === this.db.lastW); return w ? w.id : ''; },
+    defaultW(cur, noCard) { const w = this.walletsIn(cur).find(w => w.id === this.db.lastW && !(noCard && w.card)); return w ? w.id : ''; },
+    owes(w) { const b = this.balance(w); return b < 0 ? '欠 ' + money(-b, w.cur) : b > 0 ? '多付 ' + money(b, w.cur) : '沒有欠款'; },
+    walOpt(w) { return w.name + '（' + (w.card ? this.owes(w) : money(this.balance(w), w.cur)) + '）'; },
+    monthName: m => Number(m.slice(5)) + '月',
     when(date, old) { return old && dateKey(old) === date ? old : date === dateKey(Date.now()) ? Date.now() : new Date(date + 'T12:00:00').getTime(); },
-    openWallet(w) { this.sheet = { kind: 'walletForm', id: w ? w.id : '', name: w ? w.name : '', type: w ? w.kind : KINDS[0], cur: w ? w.cur : 'HKD', open: w ? String(w.open) : '', err: '' }; },
+    openWallet(w) { this.sheet = { kind: 'walletForm', id: w ? w.id : '', name: w ? w.name : '', type: w ? w.kind : KINDS[0], cur: w ? w.cur : 'HKD', open: w ? String(w.card ? fromUnits(-toUnits(w.open, w.cur) - toUnits(w.card.billed, w.cur), w.cur) : w.open) : '', billed: w && w.card ? String(w.card.billed) : '', card: !!(w && w.card), ...(w && w.card ? (({ stmt, due }) => ({ stmt, due }))(w.card.terms[w.card.terms.length - 1]) : { stmt: '', due: '' }), err: '' }; },
+    openCard() { this.openWallet(null); Object.assign(this.sheet, { card: true, type: CARD }); },
     saveWallet() {
       const x = this.sheet, name = x.name || x.type, open = x.open === '' ? 0 : Number(x.open);
-      if (!Number.isFinite(open)) return x.err = '請輸入有效的結餘';
+      if (!Number.isFinite(open)) return x.err = '請輸入有效的' + (x.card ? '金額' : '結餘');
       if (this.db.wallets.some(w => w.name === name && w.id !== x.id)) return x.err = '已有同名錢包';
       const v = { name, kind: x.type, open: fromUnits(toUnits(open, x.cur), x.cur) };
+      if (x.card) {
+        const billed = num(x.billed), stmt = num(x.stmt), due = num(x.due), ok = d => Number.isInteger(d) && d >= 1 && d <= 31;
+        if (x.billed !== '' && !(Number(x.billed) >= 0)) return x.err = '請輸入有效的已出帳欠款';
+        if (!ok(stmt) || !ok(due)) return x.err = '截數日和還款日須為 1 至 31';
+        const old = x.id && this.walletBy(x.id), B = toUnits(billed, x.cur); v.open = fromUnits(-toUnits(open, x.cur) - B, x.cur);
+        v.card = { billed: fromUnits(B, x.cur), terms: [{ from: '0000-00', stmt, due }] };
+        if (old) {
+          // 開卡後未有帳單完結時直接更正；否則由下一期帳單起生效，舊帳單不變
+          const cur = stmtOf(old.card, Date.now()), from = shiftMonth(cur, 1), last = old.card.terms[old.card.terms.length - 1];
+          if (last.stmt === stmt && last.due === due) v.card.terms = copy(old.card.terms);
+          else if (stmtOf(old.card, old.openAt) !== cur) v.card.terms = [...old.card.terms.filter(t => t.from < from), { from, stmt, due }];
+        }
+      }
       if (x.id) Object.assign(this.walletBy(x.id), v);
       else { const id = uid(); this.db.wallets.push({ id, ...v, cur: x.cur, openAt: Date.now(), hidden: false }); if (!this.db.lastW) { this.db.lastW = id; if (!this.f.editing) this.f.w = id; } }
       this.sheet = null;
     },
     dropWallet(id) {
-      const w = this.walletBy(id), used = this.db.moves.some(m => [m.w, m.from, m.to].includes(id)) || this.db.loans.some(o => o.w === id || o.backs.some(b => b.w === id)) || this.db.ledgers.some(l => [...l.records, ...l.pays, ...l.subs.flatMap(s => Object.values(s.done))].some(x => x.w === id));
+      const w = this.walletBy(id), used = this.db.moves.some(m => [m.w, m.from, m.to].includes(id)) || this.db.goals.some(g => g.adds.some(a => a.w === id)) || this.db.loans.some(o => o.w === id || o.backs.some(b => b.w === id)) || this.db.ledgers.some(l => [...l.records, ...l.pays, ...l.subs.flatMap(s => Object.values(s.done))].some(x => x.w === id));
       if (used && !w.hidden) return this.act('已封存「' + w.name + '」', () => { w.hidden = true; this.forget(id); });
       if (used) return this.act('已重新使用「' + w.name + '」', () => { w.hidden = false; });
       this.act('已刪除「' + w.name + '」', () => { this.db.wallets = this.db.wallets.filter(x => x.id !== id); this.forget(id); });
@@ -1314,6 +1660,7 @@ else Vue.createApp({
       else if (kind === 'loan') this.sheet = { kind: 'loan', id: x.id, amt: '', date: dateKey(this.now), w: this.defaultW(x.cur), err: '' };
       else this.ask('刪除這次校正？', '刪除後，結餘會按紀錄重新計算。', '刪除', () => this.dropMove(x));
     },
+    payCard(w) { const from = this.openWallets.find(x => !x.card && x.id === this.db.lastW) || this.openWallets.find(x => !x.card && x.cur === w.cur) || this.openWallets.find(x => !x.card); if (!from) return this.say('請先新增用來還款的錢包'); const c = this.cards[w.id], v = String(c.billed || Math.max(0, c.debt) || ''); this.openXfer(null, from.id); Object.assign(this.sheet, { to: w.id, bill: true, amt: from.cur === w.cur ? v : '', got: from.cur === w.cur ? '' : v }); },
     openXfer(m, from) {
       const w = this.openWallets, a = m ? m.from : from || (w.find(x => x.id === this.db.lastW) || w[0]).id;
       this.sheet = { kind: 'xfer', m, from: a, to: m ? m.to : w.find(x => x.id !== a).id, amt: m ? String(m.amt) : '', got: m ? String(m.got) : '', fee: m && m.fee ? String(m.fee) : '', date: dateKey(m ? m.at : this.now), note: m ? m.note : '', err: '' };
@@ -1326,13 +1673,73 @@ else Vue.createApp({
       if (fee < 0 || (x.fee && !Number.isFinite(Number(x.fee)))) return x.err = '請輸入有效的手續費';
       if (!x.date) return x.err = '請選擇日期';
       const n = { id: x.m ? x.m.id : uid(), kind: 'xfer', at: this.when(x.date, x.m && x.m.at), from: a.id, to: b.id, amt, got, fee, rate: x.m && x.m.from === a.id ? x.m.rate : this.rateOf(a.cur), note: x.note, book: x.m ? x.m.book : this.led.id };
-      this.act('已轉帳 ' + money(amt, a.cur), () => { this.db.moves = [...this.db.moves.filter(m => m.id !== n.id), n]; });
+      this.act((b.card ? '已還卡數 ' : '已轉帳 ') + money(amt, a.cur), () => { this.db.moves = [...this.db.moves.filter(m => m.id !== n.id), n]; });
     },
     saveFix() {
       const x = this.sheet, w = this.walletBy(x.id);
-      if (x.to === '' || !Number.isFinite(Number(x.to))) return x.err = '請輸入實際結餘';
-      this.act('已校正「' + w.name + '」', () => this.db.moves.push({ id: uid(), kind: 'fix', at: Date.now(), w: w.id, to: fromUnits(toUnits(x.to, w.cur), w.cur), count: x.count, rate: this.rateOf(w.cur), book: this.led.id }));
+      if (x.to === '' || !Number.isFinite(Number(x.to))) return x.err = w.card ? '請輸入實際欠款' : '請輸入實際結餘';
+      this.act('已校正「' + w.name + '」', () => this.db.moves.push({ id: uid(), kind: 'fix', at: Date.now(), w: w.id, to: (w.card ? -1 : 1) * fromUnits(toUnits(x.to, w.cur), w.cur) || 0, count: x.count, rate: this.rateOf(w.cur), book: this.led.id }));
     },
+
+    // ---- 信用卡帳單和分期 ----
+    cardRec(r) { const w = r.w && this.walletBy(r.w); return w && w.card && r.at >= w.openAt ? w : null; },
+    stmtName(r) { const w = this.cardRec(r); return this.monthName(shiftMonth(stmtOf(w.card, r.at), r.next ? 1 : 0)) + '帳單'; },
+    canShift(r) { const w = this.cardRec(r); return !!w && !r.plan && !r.refund && shiftMonth(stmtOf(w.card, r.at), r.next ? 1 : 0) >= this.cards[w.id].cur; },
+    shiftBill(r) { this.act(r.next ? '已移回原來的帳單' : '已移到下一期帳單', () => { if (r.next) delete r.next; else r.next = true; }); },
+    planOf(r) {
+      const w = this.cardRec(r); if (!r.plan || !w) return null;
+      const c = this.cards[w.id], parts = planParts(r, w), done = parts.filter(p => p.m < c.cur);
+      return { n: r.plan.n, done: done.length, each: fromUnits(parts[0].u, w.cur), left: fromUnits(parts.filter(p => p.m >= c.cur).reduce((t, p) => t + p.u, 0), w.cur), cur: w.cur, open: !r.plan.early && parts.some(p => p.m > c.cur) };
+    },
+    openPlan(r) { this.sheet = { kind: 'plan', r, n: r.plan ? r.plan.n : 6, fee: r.plan && r.plan.fee ? String(r.plan.fee) : '', once: !!(r.plan && r.plan.once), err: '' }; },
+    savePlan() {
+      const x = this.sheet, w = this.walletBy(x.r.w), n = Number(x.n), fee = x.fee === '' ? 0 : Number(x.fee);
+      if (!Number.isInteger(n) || n < 2 || n > 60) return x.err = '期數須為 2 至 60';
+      if (!(fee >= 0)) return x.err = '請輸入有效的手續費';
+      this.act('已設定分 ' + n + ' 期', () => { x.r.plan = { n, fee: fromUnits(toUnits(fee, w.cur), w.cur), once: x.once, early: 0, rate: this.rateOf(w.cur) }; });
+    },
+    endPlan(r) { this.act('已提前清還，餘額歸入本期帳單', () => { r.plan.early = Date.now(); }); },
+    dropPlan(r) { this.act('已取消分期', () => { delete r.plan; }); },
+
+    // ---- 儲蓄目標：在錢包內預留款項，不算支出，亦不改變錢包結餘 ----
+    saved(g) { return fromUnits(g.adds.reduce((t, a) => t + toUnits(a.amt, 'HKD'), 0), 'HKD'); },
+    reserved(w) { return fromUnits(this.db.goals.reduce((t, g) => t + g.adds.reduce((s, a) => s + (a.w === w.id ? toUnits(a.amt, 'HKD') : 0), 0), 0), 'HKD'); },
+    goalText(g) {
+      const left = g.target - this.saved(g); if (left <= 0) return '已達成目標';
+      if (!g.by) return '尚欠 ' + this.hkd(left);
+      if (g.by < dateKey(this.now)) return '已過目標日期，尚欠 ' + this.hkd(left);
+      const n = Math.max(1, monthNo(g.by.slice(0, 7)) - monthNo(this.calMonth)); return '每月約需儲 ' + this.hkd(Math.ceil(left / n));
+    },
+    openGoal(g) { this.sheet = { kind: 'goal', id: g.id, amt: '', w: (this.walletsIn('HKD').find(w => !w.card) || { id: '' }).id, back: false, err: '' }; },
+    saveGoal() {
+      const x = this.sheet, target = Math.round(num(x.target) * 100) / 100, v = { name: x.name, target, by: x.by };
+      if (!x.name) return x.err = '請輸入名稱';
+      if (!(target > 0)) return x.err = '請輸入有效的目標金額';
+      if (x.id) Object.assign(this.db.goals.find(g => g.id === x.id), v); else this.db.goals.push({ id: uid(), ...v, adds: [] });
+      this.sheet = null;
+    },
+    fundGoal() {
+      const x = this.sheet, g = this.db.goals.find(g => g.id === x.id), u = toUnits(x.amt, 'HKD'), w = this.walletBy(x.w);
+      if (!(u > 0)) return x.err = '請輸入有效的金額';
+      const here = g.adds.reduce((t, a) => t + (a.w === x.w ? toUnits(a.amt, 'HKD') : 0), 0);
+      if (x.back && u > here) return x.err = '這裏只預留了 ' + this.hkd(here / 100);
+      if (!x.back && w && u > toUnits(this.balance(w) - this.reserved(w), 'HKD')) return x.err = w.name + '可預留的金額只有 ' + this.hkd(Math.max(0, this.balance(w) - this.reserved(w)));
+      g.adds.push({ id: uid(), at: Date.now(), amt: (x.back ? -1 : 1) * u / 100, w: x.w }); x.amt = ''; x.err = '';
+    },
+    dropGoal(id) { this.act('已刪除目標，預留款項已釋放', () => { this.db.goals = this.db.goals.filter(g => g.id !== id); }); },
+
+    // ---- 其他資產和負債 ----
+    assetNow: a => a.vals[a.vals.length - 1].v,
+    openAsset(a) { this.sheet = { kind: 'asset', id: a ? a.id : '', name: a ? a.name : '', owe: !!(a && a.owe), cur: a ? a.cur : 'HKD', v: a ? String(this.assetNow(a)) : '', err: '' }; },
+    saveAsset() {
+      const x = this.sheet, v = fromUnits(toUnits(x.v, x.cur), x.cur), old = this.db.assets.find(a => a.id === x.id);
+      if (!x.name) return x.err = '請輸入名稱';
+      if (x.v === '' || !(Number(x.v) >= 0)) return x.err = '請輸入有效的金額';
+      if (old) { old.name = x.name; if (v !== this.assetNow(old)) old.vals.push({ id: uid(), at: Date.now(), v }); }
+      else this.db.assets.push({ id: uid(), name: x.name, owe: x.owe, cur: x.cur, vals: [{ id: uid(), at: Date.now(), v }] });
+      this.sheet = { kind: 'net' };
+    },
+    dropAsset(id) { this.act('已刪除', () => { this.db.assets = this.db.assets.filter(a => a.id !== id); }); },
 
     // ---- 借貸：本金不算收入或支出 ----
     loanLeft(o) { return fromUnits(toUnits(o.amt, o.cur) - o.backs.reduce((t, b) => t + toUnits(b.amt, o.cur), 0), o.cur); },
@@ -1352,17 +1759,24 @@ else Vue.createApp({
     dropLoan(id) { this.act('已刪除借貸', () => { this.db.loans = this.db.loans.filter(o => o.id !== id); }); },
 
     // ---- 結算 ----
-    async copySettle() {
-      const text = ['「' + this.led.name + '」結算', ...this.transfers.map(t => t.from + ' 還給 ' + t.to + '：' + money(t.amt, this.sCur)), '全體分帳總額：' + money(this.groupTotal, this.sCur)].join('\n');
-      let ok = false;
+    settleLines() { return this.transfers.map(t => t.from + ' 還給 ' + t.to + '：' + money(t.amt, this.sCur)); },
+    copySettle() { return this.copyText(['「' + this.led.name + '」結算', ...this.settleLines(), '全體分帳總額：' + money(this.groupTotal, this.sCur)]); },
+    copyDigest() { return this.copyText([this.digest.title + (this.all ? '（全部帳簿）' : '（' + this.led.name + '）'), ...this.digest.rows.map(r => r.join('：')), this.versusText]); },
+    copyReport() {
+      const r = this.report, c = this.sCur;
+      return this.copyText(['「' + this.led.name + '」報告', this.dateText(r.a) + '至' + this.dateText(r.b) + '，共 ' + r.days + ' 日', ...(this.led.me ? ['我的支出：' + this.hkd(r.mine)] : []), '全體分帳總額：' + money(this.groupTotal, c), '各貨幣帳單：' + r.curs.map(([k, v]) => k + ' ' + money(v, k)).join('、'),
+        ...this.people.map(p => p.name + '：消費 ' + money(p.used, c)), ...(this.led.pays.length ? ['已還款：' + money(r.paid, c)] : []), ...(this.transfers.length ? ['未還款：', ...this.settleLines()] : ['分帳已全部結清'])]);
+    },
+    async copyText(lines) {
+      const text = lines.join('\n'); let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; }
       catch (e) {
         const box = document.createElement('textarea'); box.value = text; box.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(box); box.select();
         try { ok = document.execCommand('copy'); } catch (x) { /* 下方會提示 */ } box.remove();
       }
-      this.say(ok ? '已複製，可以貼到訊息內' : '未能複製，請重試');
+      this.sheet = null; this.$nextTick(() => this.say(ok ? '已複製，可以貼到訊息內' : '未能複製，請重試'));
     },
-    openPay(t, p) { this.sheet = { kind: 'pay', p, from: t.from, to: t.to, due: p ? 0 : t.amt, amt: String(fromUnits(toUnits(t.amt, this.sCur), this.sCur)), how: p ? p.how || '' : '', date: dateKey(p ? p.at : this.now), w: p ? p.w || '' : this.defaultW(this.sCur), mine: [t.from, t.to].includes(this.led.me), err: '' }; },
+    openPay(t, p) { this.sheet = { kind: 'pay', p, from: t.from, to: t.to, due: p ? 0 : t.amt, amt: String(fromUnits(toUnits(t.amt, this.sCur), this.sCur)), how: p ? p.how || '' : '', date: dateKey(p ? p.at : this.now), w: p ? p.w || '' : this.defaultW(this.sCur, t.to === this.led.me), mine: [t.from, t.to].includes(this.led.me), err: '' }; },
     savePay() {
       const x = this.sheet, amt = fromUnits(toUnits(x.amt, this.sCur), this.sCur);
       if (!(amt > 0)) return x.err = '請輸入有效的金額';
