@@ -34,7 +34,8 @@ header .seg { flex:1; margin:0; }
 .when { display:grid; grid-template-columns:64px 64px minmax(0,1fr); gap:8px; margin-top:8px; }
 .when button { height:44px; border:2px solid var(--edge); border-radius:12px; color:#fff; font-weight:700; }
 .when button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--ink); }
-.tip b.bad { color:#ffb3d1; }
+.amount .val .gap { color:var(--ink); }
+.amount .val .gap.warn { color:#a3154f; }
 .pad small { display:block; font:700 14px/15px 'Noto Sans HK',sans-serif; }
 .pad .two { font-size:16px; line-height:17px; }
 .pad.shut { grid-template-columns:1fr; }
@@ -77,9 +78,11 @@ main { position:relative; flex:1; overflow-y:auto; padding:4px 20px 20px; -webki
 .stamp { min-height:44px; padding:0 10px; border:3px double var(--pink); border-radius:10px; color:var(--pink); font-weight:700; transform:rotate(-4deg); }
 .stamp select { border:0; background:none; font-weight:700; height:38px; max-width:92px; color:var(--pink); }
 .field { width:100%; height:44px; padding:0 12px; font-size:16px; color:var(--ink); background:var(--card); border:2px solid #8db4d1; border-radius:12px; }
-.tip { display:flex; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:15px; color:var(--on-navy); }
+.tip .soft { border-color:var(--edge); color:#fff; flex:none; }
+.tip .soft[aria-pressed=true] { border-color:var(--sky); color:var(--ink); }
+.tip { align-items:center; display:flex; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:15px; color:var(--on-navy); }
 .tip b { color:#fff; text-align:right; }
-.who { display:flex; align-items:center; gap:8px; min-height:48px; border:2px solid transparent; border-radius:8px; padding:0 8px; }
+.who { scroll-margin:84px 0 8px; display:flex; align-items:center; gap:8px; min-height:48px; border:2px solid transparent; border-radius:8px; padding:0 8px; }
 .who .name { flex:1; min-height:44px; text-align:left; font-weight:700; overflow-wrap:anywhere; }
 .who .off { text-decoration:line-through; color:#5a7185; }
 .step { width:44px; height:44px; border-radius:10px; background:var(--pale); font-size:22px; }
@@ -121,6 +124,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 .toast { position:absolute; z-index:40; left:20px; right:20px; bottom:calc(98px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:4px 16px; border-radius:14px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.35); font-weight:700; }
 .toast.low { bottom:calc(14px + env(safe-area-inset-bottom)); }
 .toast button { flex:none; min-height:44px; padding:0 8px; color:var(--pink); font-weight:700; }
+@media (max-width:360px) { .amount { gap:6px; padding:6px 8px; } .amount .val { font-size:28px; } .stamp { padding:0 6px; } .stamp select { max-width:64px; } }
 @media (prefers-reduced-motion:reduce) { .wheel .slot { transition:none; } }
 </style>
 </head>
@@ -189,7 +193,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div v-if="f.editing" class="head"><h1>修改紀錄</h1><button class="pill" @click="cancelEdit">取消修改</button></div>
       <div class="amount" :class="{on: field === 'total'}">
         <button class="cur" @click="sheet = {kind:'cur'}" :aria-label="'貨幣：' + f.cur">{{ f.cur }}</button>
-        <button class="val num" @click="pickTotal(); padShut = false"><small v-if="hasOp(totalExpr)">{{ pretty(totalExpr) }}</small>{{ sum === null ? '—' : money(sum, f.cur) }}<small v-if="f.cur !== 'HKD' && sum">約 {{ hkd(sum * rate) }}</small></button>
+        <button class="val num" @click="pickTotal(); padShut = false"><small v-if="hasOp(totalExpr)">{{ pretty(totalExpr) }}</small>{{ sum === null ? '—' : money(sum, f.cur) }}<small v-if="f.cur !== 'HKD' && sum">約 {{ hkd(sum * rate) }}</small><small v-if="splitGap" class="gap" :class="{warn: splitGap.bad}" role="status">{{ splitGap.text }}</small></button>
         <label v-if="f.type === 'split' && names.length" class="stamp"><select v-model="f.payer" aria-label="付款人"><option v-for="n in names" :key="n">{{ n }}</option></select>付款</label>
       </div>
       <input class="field" style="margin-top:10px" v-model.trim="f.note" maxlength="40" placeholder="備註（可不填）" aria-label="備註" enterkeyhint="done" @keydown.enter="$event.isComposing || $event.target.blur()">
@@ -198,12 +202,12 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
       <template v-if="f.type === 'split'">
         <div class="seg" style="font-size:15px"><button v-for="(h, i) in HOWS" :key="h" :aria-pressed="f.how === i" @click="setHow(i)">{{ h }}</button></div>
-        <div class="tip"><span>{{ TIPS[f.how] }}</span><b v-if="splitGap" :class="{bad: splitGap.bad}" role="status">{{ splitGap.text }}</b><b v-else-if="led.me && !problem">我的份額 {{ money(shares[led.me] || 0, f.cur) }}</b></div>
+        <div class="tip"><button v-if="f.how === 2 && unset.length > 1 && sum > 0" class="soft" :aria-pressed="f.rest" @click="f.rest = !f.rest">餘額平分</button><span v-else>{{ TIPS[f.how] }}</span><b v-if="led.me && !problem">我的份額 {{ money(shares[led.me] || 0, f.cur) }}</b></div>
         <div class="card" style="padding:4px 6px">
           <template v-if="f.how < 3">
-            <div v-for="n in names" :key="n" class="who" :class="{on: field === 'fix:' + n}">
+            <div v-for="n in names" :key="n" :data-who="n" class="who" :class="{on: field === 'fix:' + n}">
               <button class="name" :aria-pressed="f.how === 0 ? f.off[n] !== true : null" @click="tapWho(n)"><span :class="{off: f.how === 0 && f.off[n]}">{{ n }}</span>
-                <span class="mute" style="font-weight:400">　{{ f.how === 0 ? (f.off[n] ? '不參與' : '參與') : f.how === 2 ? (f.fix[n] ? '已指定' : '平分餘額') : '' }}</span></button>
+                <span class="mute" style="font-weight:400">　{{ f.how === 0 ? (f.off[n] ? '不參與' : '參與') : f.how === 2 ? (f.fix[n] ? '已輸入' : unset.length === 1 ? '自動填上餘額' : f.rest ? '平分餘額' : '未輸入') : '' }}</span></button>
               <template v-if="f.how === 1"><button class="step" :aria-label="n + '減半份'" @click="f.qty[n] = Math.max(0, qty(n) - .5)">−</button><span class="num" style="min-width:28px;text-align:center">{{ qty(n) }}</span><button class="step" :aria-label="n + '加半份'" @click="f.qty[n] = qty(n) + .5">+</button></template>
               <span class="num" style="min-width:70px;text-align:right">{{ money(shares[n] || 0, f.cur) }}</span>
             </div>
@@ -284,7 +288,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   </main>
 
   <div v-if="tab === 1" class="pad" :class="{shut: padShut}" :inert="covered">
-    <button v-for="k in padShut ? ['記帳'] : KEYS" :key="k" class="num" :class="{two: k === '+10%', fn: !/^[\d.]+$/.test(k) && k !== '記帳', go: k === '記帳'}" :aria-label="k === '記帳' && f.editing ? '儲存' : KEYNAMES[k] || k" @mousedown.prevent @click="press(k)">{{ k === '記帳' && f.editing ? '儲存' : k }}<small v-if="k === '+10%'">加一</small></button>
+    <button v-for="k in padKeys" :key="k" class="num" :class="{two: k === '+10%' || k === '下一位', fn: !/^[\d.]+$/.test(k) && k !== '記帳', go: k === '記帳'}" :aria-label="k === '記帳' && f.editing ? '儲存' : KEYNAMES[k] || k" :disabled="k === '下一位' && !nextWho" @mousedown.prevent @click="press(k)">{{ k === '記帳' && f.editing ? '儲存' : k }}<small v-if="k === '+10%'">加一</small></button>
   </div>
 
   <footer :inert="covered">
@@ -588,7 +592,7 @@ function readBackup(text) {
   const map = (x, f) => Object.fromEntries(Object.entries(obj(x)).map(([k, v]) => [k, f(v)]));
   const flag = x => !!x, expr = x => { need(/^[\d.+\-×÷]*$/.test(str(x))); return x; };
   const mon = x => { need(/^\d{4}-\d\d$/.test(x)); return x; };
-  const form = x => { const h = obj(x); need([0, 1, 2, 3].includes(h.how)); return { how: h.how, off: map(h.off, flag), qty: map(h.qty, fin), fix: map(h.fix, expr), items: arr(h.items).map(i => ({ id: uid(), name: str(i.name), expr: expr(i.expr), off: map(i.off, flag) })) }; };
+  const form = x => { const h = obj(x); need([0, 1, 2, 3].includes(h.how)); return { how: h.how, rest: h.rest !== false, off: map(h.off, flag), qty: map(h.qty, fin), fix: map(h.fix, expr), items: arr(h.items).map(i => ({ id: uid(), name: str(i.name), expr: expr(i.expr), off: map(i.off, flag) })) }; };
   const file = obj(JSON.parse(text));
   need(file.app === 'jausou' && [1, FORMAT].includes(file.version));
   const day = x => { need(Number.isInteger(x) && x >= 1 && x <= 31); return x; };
@@ -619,7 +623,7 @@ function readBackup(text) {
 }
 
 const copy = x => JSON.parse(JSON.stringify(x));
-const blank = led => ({ editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: led.cats[0], payer: led.me || led.members[0] || '', how: 0, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
+const blank = led => ({ editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: led.cats[0], payer: led.me || led.members[0] || '', how: 0, rest: false, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
 
 if (!window.Vue) document.getElementById('fail').hidden = false;
 else Vue.createApp({
@@ -632,8 +636,8 @@ else Vue.createApp({
   created() {
     this.raw = localStorage.getItem(STORE);
     Object.assign(this, { LIMIT: 20, FIXED, PAYWAYS, EVERY, budgetAt, termAt, CODES, TABS, EPS, calc, money, dateKey, shiftMonth,
-      HOWS: ['平均分', '按份數', '指定金額', '逐項'],
-      TIPS: ['點選姓名可剔除成員', '小童可按半份計算', '點選姓名後輸入金額', '輸入每項金額，再選擇分攤者'],
+      HOWS: ['平均分', '按份數', '各人金額', '逐項'],
+      TIPS: ['點選姓名可剔除成員', '小童可按半份計算', '逐一輸入各人的金額', '輸入每項金額，再選擇分攤者'],
       KEYS: ['C', '+10%', '⌫', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '.', '0', '00', '記帳'],
       KEYNAMES: { C: '清除', '+10%': '加一服務費', '⌫': '刪除一個數字', '÷': '除', '×': '乘', '-': '減', '+': '加', '.': '小數點' } });
   },
@@ -694,20 +698,29 @@ else Vue.createApp({
         let left = T;
         names.forEach(n => { if (f.fix[n]) { out[n] = toUnits(calc(f.fix[n]), c); left -= out[n]; } });
         const free = names.filter(n => !f.fix[n]);
-        if (left >= 0) spread(left, names.map(n => f.fix[n] ? 0 : 1)); else free.forEach(n => out[n] = left / free.length);
+        // 只剩一人未填時由該人承擔餘額；兩人或以上須先選擇「餘額平分」
+        if (left >= 0) spread(left, names.map(n => f.fix[n] || (free.length > 1 && !f.rest) ? 0 : 1)); else free.forEach(n => out[n] = left / free.length);
       } else f.items.forEach((x, i) => spread(toUnits(calc(x.expr), c), names.map(n => x.off[n] ? 0 : 1), i));
       return Object.fromEntries(names.map(n => [n, fromUnits(out[n], c)]));
     },
-    // 指定金額時，即時顯示餘額怎樣分配
+    padKeys() { return this.padShut ? ['記帳'] : this.field.startsWith('fix:') ? this.KEYS.map(k => k === '+10%' ? '下一位' : k) : this.KEYS; },
+    unset() { return this.names.filter(n => !this.f.fix[n]); },
+    // 輸入各人金額時，即時顯示餘額怎樣分配
     splitGap() {
       const f = this.f, T = this.sum;
       if (f.type !== 'split' || f.how !== 2 || !(T > 0)) return null;
-      const set = this.names.filter(n => f.fix[n]), free = this.names.length - set.length;
-      if (!set.length) return null;
-      const left = T - set.reduce((a, n) => a + num(calc(f.fix[n])), 0), show = money(Math.abs(left), f.cur);
-      if (toUnits(left, f.cur) < 0) return { bad: true, text: '超出總數 ' + show };
-      if (toUnits(left, f.cur) > 0) return free ? { bad: false, text: '餘額 ' + show + '，' + free + ' 人平分' } : { bad: true, text: '尚未分配 ' + show };
-      return { bad: false, text: '已全部分配' };
+      const left = toUnits(T, f.cur) - this.names.reduce((a, n) => a + toUnits(calc(f.fix[n]), f.cur), 0), show = money(fromUnits(Math.abs(left), f.cur), f.cur);
+      if (left < 0) return { bad: true, text: '超出總數 ' + show };
+      if (!left) return { bad: false, text: '已全部分配' };
+      if (this.unset.length === 1) return { bad: false, text: '餘額 ' + show + ' 由' + this.unset[0] + '承擔' };
+      return this.unset.length && f.rest ? { bad: false, text: '餘額 ' + show + '，' + this.unset.length + ' 人平分' } : { bad: false, open: true, text: '尚未分配 ' + show };
+    },
+    // 「下一位」：先輪到其他成員，最後才是自己；只剩一人未填便不用再輸入
+    nextWho() {
+      const now = this.field.startsWith('fix:') ? this.field.slice(4) : null;
+      if (this.f.type !== 'split' || this.f.how !== 2 || this.unset.length < 2) return null;
+      const i = this.names.indexOf(now), turn = [...this.names.slice(i + 1), ...this.names.slice(0, i + 1)].filter(n => n !== now && this.unset.includes(n));
+      return turn.find(n => n !== this.led.me) || turn[0] || null;
     },
     problem() {
       const f = this.f, T = this.sum;
@@ -718,11 +731,12 @@ else Vue.createApp({
       if (f.type === 'self') return '';
       if (!this.names.length) return '請先新增成員';
       if (!this.names.includes(f.payer)) return '請選擇付款人';
-      if (f.how === 2 && Object.values(f.fix).some(e => calc(e) === null || calc(e) < 0)) return '指定金額無效';
+      if (f.how === 2 && Object.values(f.fix).some(e => calc(e) === null || calc(e) < 0)) return '各人金額無效';
       if (f.how === 3 && f.items.some(x => calc(x.expr) < 0)) return '項目金額不能是負數';
       if (f.how === 3 && f.items.some(x => calc(x.expr) > 0 && this.names.every(n => x.off[n]))) return '有項目未選擇成員';
       const v = Object.values(this.shares);
-      if (v.some(x => x < -0.005)) return '指定金額超出總數';
+      if (this.splitGap && this.splitGap.bad) return '各人金額' + this.splitGap.text;
+      if (this.splitGap && this.splitGap.open) return this.splitGap.text + (this.unset.length ? '，請輸入各人金額，或選「餘額平分」' : '');
       if (Math.abs(v.reduce((a, b) => a + b, 0) - T) > 0.001) return '尚未分配完，請選擇成員';
       return '';
     },
@@ -857,7 +871,7 @@ else Vue.createApp({
     typeIn(e) {
       if (this.tab !== 1 || this.covered || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
       const onButton = e.target.tagName === 'BUTTON';
-      const k = { '*': '×', x: '×', '/': '÷', Backspace: '⌫', Delete: 'C', Enter: onButton ? '' : '記帳' }[e.key] || (/^[\d.+-]$/.test(e.key) ? e.key : '');
+      const k = { '*': '×', x: '×', '/': '÷', Backspace: '⌫', Delete: 'C', Enter: onButton ? '' : this.field.startsWith('fix:') && this.nextWho ? '下一位' : '記帳' }[e.key] || (/^[\d.+-]$/.test(e.key) ? e.key : '');
       if (k) { e.preventDefault(); this.press(k); }
     },
     pasteIn(e) {
@@ -902,14 +916,20 @@ else Vue.createApp({
     // ---- 記帳 ----
     qty(n) { return this.f.qty[n] ?? 1; },
     setType(t) { this.f.type = t; this.field = this.byItem ? 'item:' + this.f.items[0].id : 'total'; if (!this.names.includes(this.f.payer)) this.f.payer = this.led.me || this.led.members[0] || ''; },
-    setHow(i) { this.f.how = i; this.field = i === 3 ? 'item:' + this.f.items[0].id : 'total'; },
+    setHow(i) { this.f.how = i; this.field = i === 3 ? 'item:' + this.f.items[0].id : 'total'; if (i === 2 && this.sum > 0) this.goNext(); },
+    goNext() {
+      const n = this.nextWho; if (!n) return;
+      this.field = 'fix:' + n; this.padShut = false;
+      this.$nextTick(() => { const el = [...this.$refs.main.querySelectorAll('[data-who]')].find(e => e.dataset.who === n); if (el) el.scrollIntoView({ block: 'nearest' }); });
+    },
     setCur(c) { if (c !== this.f.cur) { this.f.cur = c; this.f.manual = false; this.f.rate = ''; this.f.oldRate = 0; if (!this.f.editing) this.led.cur = c; } },
     pickTotal() { if (!this.byItem) this.field = 'total'; },
-    tapWho(n) { if (this.f.how === 0) this.f.off[n] = !this.f.off[n]; else if (this.f.how === 2) { this.field = this.field === 'fix:' + n ? 'total' : 'fix:' + n; this.padShut = false; } },
+    tapWho(n) { if (this.f.how === 0) this.f.off[n] = !this.f.off[n]; else if (this.f.how === 2) { this.field = 'fix:' + n; this.padShut = false; } },
     addItem() { const x = { id: uid(), name: '', expr: '', off: {} }; this.f.items.push(x); this.field = 'item:' + x.id; },
     dropItem(i) { this.f.items.splice(i, 1); this.field = 'item:' + this.f.items[Math.max(0, i - 1)].id; },
     press(k) {
       if (k === '記帳') return this.saveRecord();
+      if (k === '下一位') return this.goNext();
       this.change(old => typeKey(old, k));
     },
     change(next) {
@@ -923,7 +943,7 @@ else Vue.createApp({
       const f = this.f, old = this.editRec, home = this.led.id, before = old && copy(old), split = f.type === 'split', titles = f.items.map(x => x.name).filter(Boolean);
       const at = old && f.date === dateKey(old.at) ? old.at : f.date === dateKey(Date.now()) ? Date.now() : new Date(f.date + 'T12:00:00').getTime();
       const r = { id: old ? old.id : uid(), at, type: f.type, note: f.note || (this.byItem ? titles.join('、').slice(0, 40) : ''), cat: f.cat, cur: f.cur, rate: this.rate, manual: f.cur !== 'HKD' && f.manual, total: this.sum, payer: split ? f.payer : '', splits: split ? { ...this.shares } : {} };
-      if (split) r.form = copy({ how: f.how, off: f.off, qty: f.qty, fix: f.fix, items: f.how === 3 ? f.items : [] });
+      if (split) r.form = copy({ how: f.how, rest: f.rest, off: f.off, qty: f.qty, fix: f.fix, items: f.how === 3 ? f.items : [] });
       if (old) { this.led.records.splice(this.led.records.indexOf(old), 1, r); this.endEdit(); this.go(0); return this.say('已儲存修改', () => { const l = this.book(home), i = l ? l.records.findIndex(x => x.id === r.id) : -1; if (i >= 0) l.records.splice(i, 1, before); }); }
       const twin = this.led.records.some(x => dateKey(x.at) === f.date && x.total === r.total && x.cur === r.cur && x.cat === r.cat && x.note === r.note && x.type === r.type);
       this.led.records.push(r);
@@ -940,7 +960,7 @@ else Vue.createApp({
       if (r.type === 'split') {
         const inBill = Object.keys(r.splits).filter(n => r.splits[n] > 0), v = inBill.map(n => r.splits[n]);
         f.payer = edit || this.led.members.includes(r.payer) ? r.payer : this.led.me || this.led.members[0] || '';
-        if (r.form) { const o = copy(r.form); if (!o.items.length) o.items = f.items; Object.assign(f, o); }
+        if (r.form) { const o = { rest: true, ...copy(r.form) }; if (!o.items.length) o.items = f.items; Object.assign(f, o); }
         else if (v.length && Math.max(...v) - Math.min(...v) < 0.005) this.led.members.forEach(n => { if (!inBill.includes(n)) f.off[n] = true; });
         else if (v.length) { f.how = 2; this.led.members.concat(inBill).forEach(n => f.fix[n] = String(Math.round(num(r.splits[n]) * 100) / 100)); delete f.fix[inBill[inBill.length - 1]]; }
         // 記帳後才加入的成員，預設不參與這項舊帳

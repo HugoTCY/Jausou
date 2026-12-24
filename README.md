@@ -6,7 +6,7 @@ A mobile-first web app for recording everyday expenses and splitting bills with 
 
 - **Personal expenses:** record an amount, category, note and date. See today's spending, this month's total, and what is left of your monthly budget. Save frequent entries as one-tap shortcuts.
 - **Budgets:** set a total and a limit for each category, start the month on your payday, and carry what is left into the next period. Categories can be added, renamed and removed.
-- **Four ways to split a bill:** equally, by shares (half shares for children), by fixed amounts with the rest split evenly, or item by item.
+- **Four ways to split a bill:** equally, by shares (half shares for children), by entering each person's amount in one list with the remainder shown as you go, or item by item.
 - **Only your share counts:** when you split a bill, only your own part is added to your spending.
 - **Settlement:** works out the fewest transfers needed to clear all debts. Record full or partial repayments, with the date and method.
 - **Fixed expenses:** monthly, quarterly and yearly bills are counted automatically, and you confirm the real amount after each payment day. A price change leaves past months as they were.
