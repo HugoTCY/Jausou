@@ -4,34 +4,41 @@ A mobile-first web app for everyday expenses, bill splitting and personal financ
 
 **Open the app:** https://hugotcy.github.io/Jausou/
 
+It works in any modern browser on a phone, tablet or computer, and can also be built as an [Android app](#android-app).
+
+- **iPhone:** open the link in Safari, tap Share, then "Add to Home Screen".
+- **Android:** open the link in Chrome and choose "Add to Home screen" from the menu, or install the APK.
+
 ## Getting around
 
 Tap the round button at the bottom, or drag it upwards, to open the wheel and switch between six screens:
 
 | Screen | What it does |
 |---|---|
-| 今日 Today | Today's spending, budget left, things to deal with, and all records |
+| 今日 Today | Today's spending, this month's budget, things to deal with, and records by date |
 | 記帳 Record | Add an expense, a shared bill or income |
 | 結算 Settle | Who owes whom, repayments, and a report for the book |
 | 統計 Statistics | Categories, calendar, six-month trend and summary |
 | 固定 Fixed, or 資產 Assets | Fixed expenses, plus wallets, cards, goals and loans once they are turned on |
 | 帳簿 Books | Switch, add and edit books |
 
+On a wide screen, Today, shared bills and Statistics use two columns.
+
 The settings button at the top right opens 設定 Settings: your name, who you are in each shared book, budgets and categories, income and wallets, the budget period, and backup.
 
-Income, wallets, credit cards, savings goals and loans are **off by default**. Turn them on in 帳簿 under 收入和錢包, and 固定 becomes 資產.
+Income, wallets, credit cards, savings goals and loans are **off by default**. Turn them on in 設定 under 收入和錢包, and 固定 becomes 資產.
 
 ## Features
 
 ### Recording
-- **Quick entry:** amount, category, note and date, with a built-in calculator for sums such as `12+3×4`.
+- **Quick entry:** amount, category, note and date, with a built-in calculator for sums such as `12+3×4`. On a computer you can type the amount, and the keypad stays closed until you open it.
 - **Reuse:** save frequent entries as shortcuts, or enter any past record again.
 - **Edit and search:** change any past record, keeping its original split and exchange rate unless you change them. Records are grouped by day and searchable.
 - **Refunds:** linked to the original expense and shared among the same people.
 - **Four currencies:** HKD, JPY, KRW and TWD, with daily exchange rates or your own rate.
 
 ### Splitting bills
-- **Four ways to split:** equally, by shares (half shares for children), by each person's amount with the remainder shown as you go, or item by item.
+- **Four ways to split:** equally, by shares (half shares for children), by each person's amount, or item by item. When you enter each person's amount, what is still unallocated stays in view above the names.
 - **Books that look like books:** the current one lies open and the rest stand on a shelf, each with its own cover colour and symbol.
 - **Your name:** the app asks for it once and marks you as 「你」 in every bill, so you are never confused with a friend.
 - **Friends:** one list across all books, with what each friend owes you or you owe them, the bills, repayments and loans you shared, and one-tap adding to a new bill.
@@ -72,8 +79,8 @@ Balances, debts and statistics are always worked out from the records, so editin
 
 ## Good to know
 
-- **Back up regularly.** Records live only in one browser on one device. Clearing the browser's site data deletes them, and they do not sync between devices or people.
-- **Works offline** after the first visit. If exchange rates cannot be fetched, the last known or built-in rates are used.
+- **Back up regularly.** Records live only in one browser, or in the Android app, on one device. Clearing the browser's site data or removing the app deletes them, and they do not sync between devices or people.
+- **Works offline** after the first visit, or from the start in the Android app. If exchange rates cannot be fetched, the last known or built-in rates are used.
 - **Card figures are worked out from what you enter.** Follow your bank statement for the amount to pay.
 - **Upgrades keep the previous copy.** When the data format changes, the old data is left untouched in the browser, and older backup files can still be imported.
 
@@ -83,7 +90,7 @@ Balances, debts and statistics are always worked out from the records, so editin
 2. Turn on GitHub Pages under Settings > Pages.
 3. Open the page on your phone and choose "Add to Home Screen".
 
-There is no build step.
+The website has no build step.
 
 | File | Purpose |
 |---|---|
@@ -91,18 +98,37 @@ There is no build step.
 | `sw.js` | Makes it work offline |
 | `vue-3.3.4.js` | The Vue library |
 | `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Home screen name and icons |
+| `android/` | The Android app, not needed for the website |
 
 If you change the icons, `manifest.json` or the Vue file, also change the cache name in `sw.js` so that phones download the new files.
 
 ## Android app
 
-`android/` wraps the same files in a small Android app (Android 8 or later). Everything, including the font, is inside the APK, so it works offline from the first start; only exchange rates use the network. Its records are separate from the browser's: export a backup in the browser and import it in the app.
+`android/` wraps the same files in a small app for Android 8 or later. Everything, including the font, is inside the APK, and only exchange rates use the network.
+
+**Installing**
+
+1. Open the APK on your phone and allow installing from an unknown source when asked.
+2. Its records are separate from the browser's. To bring them over, export a backup in the browser, then choose 「已有備份，現在匯入」 on the app's first screen.
+3. To update, install the newer APK over the old one. Removing the app first deletes its records.
+
+Changes to the website do not reach the app until a new APK is built and installed.
+
+**Building**
+
+You need a JDK (17 or later), npm, and the Android SDK with `platforms;android-35` and `build-tools;35.0.0`. Create a signing key once:
+
+```bash
+keytool -genkeypair -keystore jausou.jks -alias jausou -keyalg RSA -keysize 3072 -validity 12000
+```
+
+Then build. The version number comes from the number of commits:
 
 ```bash
 ANDROID_HOME=/path/to/sdk KEYSTORE=/path/to/jausou.jks KEYPASS=... android/build.sh jausou.apk
 ```
 
-Sign every version with the same key, or Android will refuse the update. Never commit the key.
+Sign every version with the same key, or Android will refuse the update. Keep the key somewhere safe and never commit it.
 
 ## Built with
 
