@@ -107,7 +107,7 @@ If you change the icons, `manifest.json` or the Vue file, also change the cache 
 
 ## Account and sync (optional)
 
-With a Firebase project, people can sign in with Google to keep their records in their account and sync them between devices. The feature stays hidden until `CLOUD` near the top of the script in `index.html` holds the project's web configuration. It is not in the Android app yet.
+With a Firebase project, people can sign in with Google to keep their records in their account and sync them between devices. The feature stays hidden until `CLOUD` in `index.html` holds the project's web configuration. While `CLOUD_OPEN` is `false`, it only appears after opening the site once with `?login` at the end of the address. It is not in the Android app yet.
 
 - Records are compressed and encrypted on the device before upload, so whoever runs the Firebase project cannot read them. They can see email addresses, sign-in times and data sizes.
 - The key is kept in a hidden app folder in each person's own Google Drive. Signing in unlocks the records, and a recovery code can be created as a second way in.

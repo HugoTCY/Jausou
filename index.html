@@ -1277,7 +1277,13 @@ const blank = (led, db) => ({ w: db.lastW, early: null, paid: '', inCat: INCOMES
 // ---- 帳戶和同步 ----
 // 紀錄在裝置上壓縮並加密後才上傳到 Firestore。鑰匙存放在使用者自己的 Google 雲端硬碟（app 專用的隱藏區），
 // 所以用 Google 登入便能解鎖，而後台管理員只會看到亂碼。未填設定時，整個功能不會顯示。
-const CLOUD = null;
+// 這些值只用來識別專案，並非密碼；保護資料的是 firestore.rules
+const CLOUD = { apiKey: 'AIzaSyAKfKcxvNcidPeY_ZWZtdB13zcZZJyMcv8', authDomain: 'jausou.firebaseapp.com', projectId: 'jausou', appId: '1:419541122124:web:ba74f2e877469cb8b908e9' };
+const CLOUD_OPEN = false; // 測試期間只在網址加上 ?login 時顯示
+const cloudOn = () => {
+  if (!CLOUD || window.JausouApp) return false;
+  try { if (/[?&]login\b/.test(location.search)) localStorage.setItem('js_cloud_try', '1'); return CLOUD_OPEN || !!localStorage.getItem('js_cloud_try'); } catch (e) { return CLOUD_OPEN; }
+};
 const CLOUD_LIB = 'firebase-13.5.1/';
 const ONLY_HERE = ['active', 'rates', 'ratesAt', 'allBooks', 'snooze', 'badSeen']; // 只屬於這部裝置，不同步
 const shareText = db => JSON.stringify(Object.fromEntries(Object.entries(db).filter(([k]) => !ONLY_HERE.includes(k))));
@@ -1518,7 +1524,7 @@ else Vue.createApp({
     db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || []; db.hush = db.hush || [];
     db.ledgers.forEach((l, i) => { if (pick6(l.dye) === undefined) l.dye = i % 6; });
     const known = db.ledgers.find(l => l.me && l.me !== '我');
-    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null, cloud: { on: !!CLOUD && !window.JausouApp, sdk: false, st: 'off', email: '', note: '', at: 0, rev: 0 } };
+    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null, cloud: { on: cloudOn(), sdk: false, st: 'off', email: '', note: '', at: 0, rev: 0 } };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
