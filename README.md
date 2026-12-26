@@ -99,9 +99,26 @@ The website has no build step.
 | `sw.js` | Makes it work offline |
 | `vue-3.3.4.js` | The Vue library |
 | `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Home screen name and icons |
+| `firebase-13.5.1/` | Google's Firebase library (Apache 2.0), loaded only for the optional account feature |
+| `firestore.rules` | Access rules for the optional account feature |
 | `android/` | The Android app, not needed for the website |
 
 If you change the icons, `manifest.json` or the Vue file, also change the cache name in `sw.js` so that phones download the new files.
+
+## Account and sync (optional)
+
+With a Firebase project, people can sign in with Google to keep their records in their account and sync them between devices. The feature stays hidden until `CLOUD` near the top of the script in `index.html` holds the project's web configuration. It is not in the Android app yet.
+
+- Records are compressed and encrypted on the device before upload, so whoever runs the Firebase project cannot read them. They can see email addresses, sign-in times and data sizes.
+- The key is kept in a hidden app folder in each person's own Google Drive. Signing in unlocks the records, and a recovery code can be created as a second way in.
+- Changes made on several devices, or offline, are merged.
+
+To set it up, create a project on the free Spark plan, then:
+
+1. **Authentication:** enable Google sign-in, and add your site's domain under Authorized domains.
+2. **Firestore Database:** create a database in production mode and publish `firestore.rules`.
+3. **Google Cloud console, same project:** enable the Google Drive API, and add the `drive.appdata` scope to the consent screen.
+4. **Project settings:** add a web app and copy its configuration into `CLOUD`. These values identify the project and are not secret. The rules are what protect the data.
 
 ## Android app
 

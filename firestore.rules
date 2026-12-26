@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// 每人只可讀寫自己的一份資料。內容在裝置上加密後才上傳，後台無法解讀。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /vaults/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      function sound(d) {
+        return d.keys().hasOnly(['v', 'app', 'rev', 'key', 'rc', 'iv', 'data', 'at'])
+          && d.keys().hasAll(['v', 'app', 'rev', 'key', 'rc', 'iv', 'data', 'at'])
+          && d.v == 1 && d.app is int && d.rev is int && d.key is string && d.key.size() < 60
+          && (d.rc == null || d.rc is map) && d.iv is bytes && d.iv.size() == 12
+          && d.data is bytes && d.data.size() <= 1000000 && d.at == request.time;
+      }
+      allow get, delete: if mine();
+      allow create: if mine() && sound(request.resource.data) && request.resource.data.rev == 1;
+      // 版本號必須剛好加一，避免一部裝置覆蓋另一部裝置的新紀錄
+      allow update: if mine() && sound(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+    }
+  }
+}

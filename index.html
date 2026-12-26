@@ -492,6 +492,20 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="card" style="padding:14px 0"><input class="field" :value="db.myName" maxlength="12" aria-label="你的名字" @change="changeName($event)">
         <p class="mute" style="margin:8px 0 0">分帳時，你的名字會標明「你」。新帳簿會自動用這個名字。</p>
         <button class="pill" style="width:100%;margin-top:12px" @click="side = 1; go(2)">朋友名單</button></div>
+      <template v-if="cloud.on">
+        <h2>帳戶和同步</h2>
+        <div class="card" style="padding:14px 0">
+          <template v-if="cloud.st === 'on'">
+            <b class="break">{{ cloud.email }}</b><p class="mute" style="margin:4px 0 12px" role="status" :class="{warn: /new|big|bad/.test(cloud.note)}">{{ cloudText }}</p>
+            <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="soft" @click="link.sync()">立即同步</button><button class="soft" @click="link.newCode()">建立復原碼</button><button class="soft" @click="link.logout()">登出</button><button class="soft warn" @click="cloudErase">刪除雲端資料</button></div>
+            <p class="mute" style="margin:10px 0 0">紀錄先在裝置上加密，才會上傳。鑰匙存放在你自己的 Google 雲端硬碟，營運者無法讀取你的紀錄。復原碼是額外保障，可在鑰匙遺失時解鎖。</p>
+          </template>
+          <template v-else><b>用 Google 帳戶儲存紀錄</b>
+            <p class="mute" style="margin:4px 0 12px">換手機或清除瀏覽器後，登入便能取回所有紀錄，手機和電腦也會自動同步。不登入亦可繼續使用。</p>
+            <button class="cta" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : '以 Google 登入' }}</button>
+            <p class="mute" style="margin:10px 0 0">登入時請允許存取雲端硬碟的 app 資料，用來存放你的加密鑰匙。「找數」不會看到你的其他檔案。</p></template>
+        </div>
+      </template>
       <template v-if="shared.length">
         <h2>你在各帳簿的身分</h2>
         <div class="card"><div v-for="l in shared" :key="l.id" class="line"><b class="break">{{ l.name }}</b>
@@ -513,7 +527,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <h2>備份</h2>
       <div class="card" style="padding:14px 0">
         <b>{{ db.backupAt ? '上次匯出：' + dayText(db.backupAt) : '尚未匯出備份' }}</b>
-        <p class="mute" style="margin:4px 0 12px">紀錄只儲存在此裝置的瀏覽器內。備份檔包含所有帳簿，請存放在安全的地方。</p>
+        <p class="mute" style="margin:4px 0 12px">{{ cloud.st === 'on' ? '紀錄已同步到你的帳戶，但仍建議間中匯出一份。' : '紀錄只儲存在此裝置的瀏覽器內。' }}備份檔包含所有帳簿，請存放在安全的地方。</p>
         <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="cta" @click="exportAll">匯出備份</button><button class="soft" @click="$refs.file.click()">匯入備份</button><button class="soft" @click="openCsv(thisMonth)">匯出 CSV</button></div>
         <p class="mute" style="margin:10px 0 0">CSV 可用試算表開啟，但不能用來還原資料。</p>
         <input ref="file" type="file" accept=".json,application/json" hidden aria-label="選擇備份檔" @change="importFile">
@@ -553,6 +567,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <p v-if="hi.err" class="warn" role="alert">{{ hi.err }}</p>
     <button class="main-add" style="margin-top:28px">確認</button>
     <button type="button" class="soft" style="width:100%" @click="$refs.file0.click()">已有備份，現在匯入</button>
+    <button v-if="cloud.on" type="button" class="soft" style="width:100%;margin-top:10px" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : cloud.st === 'on' ? '已登入，請輸入名字' : '以 Google 登入，取回紀錄' }}</button>
     <input ref="file0" type="file" accept=".json,application/json" hidden aria-label="由備份開始" @change="importFile">
     <p class="mute">名字只儲存在此裝置，之後可以在設定更改。</p>
   </form>
@@ -830,6 +845,30 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row" style="margin-top:22px;flex-wrap:wrap"><button class="soft warn" :disabled="!sheet.l.records.length && !sheet.l.pays.length" @click="clearBook(sheet.l)">清除所有紀錄</button><button class="soft warn" :disabled="db.ledgers.length < 2" @click="removeBook(sheet.l)">刪除帳簿</button></div>
         <button class="cta" style="width:100%;margin-top:16px" @click="sheet = null">完成</button>
       </template>
+
+      <template v-else-if="sheet.kind === 'cloudpick'">
+        <h3>這部裝置已有紀錄</h3><p>此裝置有 {{ sheet.here }} 項紀錄，帳戶內有 {{ sheet.there }} 項。要如何處理？</p>
+        <div class="lab">合併</div><p class="mute" style="margin:0 0 8px">兩邊的紀錄都保留。同名的帳簿會分開顯示，並標明「此裝置」。</p>
+        <button class="cta" style="width:100%" @click="cloudReply('both')">合併兩邊的紀錄</button>
+        <div class="lab">只用帳戶的紀錄</div><p class="mute" style="margin:0 0 8px">此裝置現有的紀錄會被刪除。如仍需要，請先取消並匯出備份。</p>
+        <button class="soft warn" style="width:100%" @click="cloudReply('cloud')">刪除此裝置的紀錄</button>
+        <button class="add" style="margin-top:12px" @click="cloudReply(null)">取消登入</button>
+      </template>
+
+      <template v-else-if="sheet.kind === 'cloudcode'">
+        <h3>你的復原碼</h3><p>{{ sheet.must ? '未能把鑰匙存放到你的雲端硬碟，所以換裝置時必須輸入這組復原碼。' : '如果登入後仍未能解鎖紀錄，可以輸入這組復原碼。' }}請抄下或存放在這部裝置以外的地方。</p>
+        <p class="num" style="font-size:18px;text-align:center;padding:14px 6px;margin:0;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere;user-select:all">{{ sheet.code }}</p>
+        <button class="soft" style="width:100%;margin-top:10px" @click="copyCode(sheet)">{{ sheet.copied ? '已複製' : '複製' }}</button>
+        <p class="mute">{{ sheet.must ? '遺失後，雲端紀錄便無法取回，我們亦無法代為解鎖。' : '確認後，之前的復原碼會失效。' }}</p>
+        <div class="row"><button class="soft" @click="cloudReply(null)">取消</button><button class="cta" @click="cloudReply(true)">我已妥善保存</button></div>
+      </template>
+
+      <form v-else-if="sheet.kind === 'cloudrc'" @submit.prevent="cloudUnlock">
+        <h3>輸入復原碼</h3><p>在你的雲端硬碟找不到鑰匙。如果剛才沒有允許存取，可以取消並重新登入；否則請輸入復原碼。</p>
+        <label for="crc">復原碼</label><input id="crc" class="field num" v-model="sheet.text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX">
+        <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
+        <div class="row" style="margin-top:18px"><button type="button" class="soft" @click="cloudReply(null)">取消</button><button class="cta" :disabled="sheet.busy">{{ sheet.busy ? '正在解鎖……' : '解鎖' }}</button></div>
+      </form>
 
       <template v-else-if="sheet.kind === 'import'">
         <h3>匯入備份</h3>
@@ -1235,6 +1274,242 @@ function claimName(l, n, test) {
 }
 const blank = (led, db) => ({ w: db.lastW, early: null, paid: '', inCat: INCOMES[0], editing: null, oldRate: 0, type: 'self', expr: '', cur: led.cur, manual: false, rate: '', note: '', date: dateKey(Date.now()), cat: led.cats[0], payer: led.me || led.members[0] || '', how: 0, rest: false, off: {}, qty: {}, fix: {}, items: [{ id: uid(), name: '', expr: '', off: {} }] });
 
+// ---- 帳戶和同步 ----
+// 紀錄在裝置上壓縮並加密後才上傳到 Firestore。鑰匙存放在使用者自己的 Google 雲端硬碟（app 專用的隱藏區），
+// 所以用 Google 登入便能解鎖，而後台管理員只會看到亂碼。未填設定時，整個功能不會顯示。
+const CLOUD = null;
+const CLOUD_LIB = 'firebase-13.5.1/';
+const ONLY_HERE = ['active', 'rates', 'ratesAt', 'allBooks', 'snooze', 'badSeen']; // 只屬於這部裝置，不同步
+const shareText = db => JSON.stringify(Object.fromEntries(Object.entries(db).filter(([k]) => !ONLY_HERE.includes(k))));
+const emptyBook = l => !l.records.length && !l.pays.length && !l.subs.length && !l.tpls.length && !l.budgets.length && l.members.length < 2;
+const emptyDb = db => db.ledgers.every(emptyBook) && !['wallets', 'moves', 'loans', 'goals', 'assets', 'friends'].some(k => (db[k] || []).length);
+const shareBooks = (a, b) => a.ledgers.some(l => b.ledgers.some(x => x.id === l.id));
+// 首次合併兩邊的紀錄：全部保留，設定以雲端為準；同名而不同的帳簿會加上標記
+function joinDb(here, cloud) {
+  const mine = copy(here);
+  mine.ledgers = mine.ledgers.filter(l => !emptyBook(l) || cloud.ledgers.some(x => x.id === l.id));
+  mine.ledgers.forEach(l => { if (cloud.ledgers.some(x => x.id !== l.id && x.name === l.name)) l.name += '（此裝置）'; });
+  return { ...merge3({}, copy(cloud), mine), money: !!(mine.money || cloud.money) };
+}
+const Vault = {
+  ABC: 'ABCDEFGHJKMNPQRSTVWXYZ0123456789',
+  b64: u => btoa(String.fromCharCode(...u)), raw: t => Uint8Array.from(atob(t), c => c.charCodeAt(0)),
+  rnd: n => crypto.getRandomValues(new Uint8Array(n)),
+  pipe: async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer()),
+  make: () => crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']),
+  read: raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']),
+  bytes: async key => new Uint8Array(await crypto.subtle.exportKey('raw', key)),
+  way: (iv, uid) => ({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(uid) }),
+  async seal(key, uid, text) { const iv = this.rnd(12); return { iv, data: new Uint8Array(await crypto.subtle.encrypt(this.way(iv, uid), key, await this.pipe(text, new CompressionStream('gzip')))) }; },
+  async open(key, uid, iv, data) { return new TextDecoder().decode(await this.pipe(await crypto.subtle.decrypt(this.way(iv, uid), key, data), new DecompressionStream('gzip'))); },
+  // 復原碼：25 個字，約 125 位元，不分大小寫，容易混淆的字會自動更正
+  code() { return [...this.rnd(25)].map((n, i) => (i && i % 5 === 0 ? '-' : '') + this.ABC[n % 32]).join(''); },
+  tidy: t => t.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'),
+  async lockKey(code, salt) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(this.tidy(code)), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  async wrap(key, uid, code) { const salt = this.rnd(16), iv = this.rnd(12); return { salt: this.b64(salt), iv: this.b64(iv), box: this.b64(new Uint8Array(await crypto.subtle.encrypt(this.way(iv, uid), await this.lockKey(code, salt), await this.bytes(key)))) }; },
+  async unwrap(rc, uid, code) { return this.read(await crypto.subtle.decrypt(this.way(this.raw(rc.iv), uid), await this.lockKey(code, this.raw(rc.salt)), this.raw(rc.box))); }
+};
+// 使用者自己的 Google 雲端硬碟內，只有本 app 看得到的隱藏區
+const KeyDrive = {
+  async ask(token, path, opt = {}) { const r = await fetch('https://www.googleapis.com/' + path, { ...opt, headers: { Authorization: 'Bearer ' + token, ...opt.headers } }); if (!r.ok) throw Object.assign(new Error('drive ' + r.status), { status: r.status }); return r.json(); },
+  // 沒有權限或未啟用時傳回 null；連不上時擲出錯誤
+  async list(token, uid) {
+    if (!token) return null;
+    try {
+      const { files } = await this.ask(token, 'drive/v3/files?spaces=appDataFolder&pageSize=50&fields=files(id)&q=' + encodeURIComponent("name='jausou-key.json'"));
+      return (await Promise.all(files.map(f => this.ask(token, 'drive/v3/files/' + f.id + '?alt=media')))).filter(k => k && k.uid === uid && k.key);
+    } catch (e) { if (e.status === 403 || e.status === 401) return null; throw e.status ? e : Object.assign(e, { code: 'unavailable' }); }
+  },
+  async keep(token, uid, id, key) {
+    const cut = 'jausou' + uid, part = x => '--' + cut + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(x) + '\r\n';
+    try {
+      await this.ask(token, 'upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + cut }, body: part({ name: 'jausou-key.json', parents: ['appDataFolder'] }) + part({ v: 1, uid, id, key: Vault.b64(await Vault.bytes(key)) }) + '--' + cut + '--' });
+      return true;
+    } catch (e) { return false; }
+  }
+};
+// 這部裝置的同步狀態（鑰匙、版本和上次同步的內容）
+const syncStore = {
+  db: null,
+  open() { return this.db || (this.db = new Promise((ok, no) => { const q = indexedDB.open('js_cloud', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = () => { this.db = null; no(q.error); }; })); },
+  async run(mode, fn) { const d = await this.open(); return new Promise((ok, no) => { const t = d.transaction('s', mode), q = fn(t.objectStore('s')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); },
+  get(k) { return this.run('readonly', s => s.get(k)); }, set(k, v) { return this.run('readwrite', s => s.put(v, k)); }, drop(k) { return this.run('readwrite', s => s.delete(k)); }
+};
+const oops = code => Object.assign(new Error(code), { code });
+
+// app 是 Vue 元件；app.cloud 是畫面顯示的狀態
+function makeCloud(app) {
+  const ui = app.cloud;
+  let auth, store, user = null, off = null, entering = false, running = false, again = false, timer = 0, loading = null, seen = null; // seen：這個分頁上次同步時的內容
+  const ref = () => store.collection('vaults').doc(user.uid);
+  const lock = fn => navigator.locks ? navigator.locks.request('jausou-sync', fn) : fn();
+  const fail = e => {
+    const c = String(e && e.code || '');
+    ui.note = /unavailable|network|deadline|cancelled/.test(c) || !navigator.onLine ? 'wait' : c === 'resource-exhausted' ? 'full' : c === 'new' || c === 'big' ? c : 'bad';
+    if (ui.note !== 'new' && ui.note !== 'big') touch(ui.note === 'wait' ? 3e4 : 3e5);
+  };
+  const touch = (ms = 2500) => { if (!user || entering) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
+
+  function load() {
+    return loading || (loading = (async () => {
+      for (const f of ['app', 'auth', 'firestore']) await new Promise((ok, no) => { const el = document.createElement('script'); el.src = CLOUD_LIB + f + '.js'; el.onload = ok; el.onerror = () => { el.remove(); no(oops('unavailable')); }; document.head.appendChild(el); });
+      firebase.initializeApp(CLOUD); auth = firebase.auth(); auth.languageCode = 'zh-HK'; store = firebase.firestore();
+      auth.onAuthStateChanged(u => { if (!entering) back(u); });
+      ui.sdk = true;
+    })().catch(e => { loading = null; throw e; }));
+  }
+  // 重新開啟 app，或其他分頁登入、登出
+  async function back(u) {
+    if (!u) { if (user) stop(); ui.st = 'off'; return; }
+    if (user && user.uid === u.uid) return;
+    const st = await syncStore.get(u.uid).catch(() => null);
+    if (!st || !st.key) { ui.st = 'off'; return; }
+    begin(u); touch(0);
+  }
+  function begin(u) {
+    user = u; ui.st = 'on'; ui.email = u.email || ''; ui.note = ui.note || 'sync';
+    try { localStorage.setItem('js_cloud', '1'); } catch (e) { /* 下次要重新登入 */ }
+    if (off) off();
+    off = ref().onSnapshot(s => { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites && (!s.exists || s.data().rev !== ui.rev)) touch(0); }, fail);
+  }
+  function stop() { clearTimeout(timer); if (off) off(); off = null; user = null; seen = null; ui.st = 'off'; ui.note = ''; ui.email = ''; ui.rev = 0; try { localStorage.removeItem('js_cloud'); } catch (e) { /* 不影響登出 */ } }
+
+  async function login() {
+    if (!ui.sdk || ui.st !== 'off') return;
+    if (!window.CompressionStream || !(window.crypto && crypto.subtle)) return app.say('這個瀏覽器版本太舊，請更新後再登入');
+    entering = true; ui.st = 'busy';
+    try {
+      const g = new firebase.auth.GoogleAuthProvider(); g.addScope('https://www.googleapis.com/auth/drive.appdata');
+      const res = await auth.signInWithPopup(g), u = res.user;
+      const st = await enter(u, res.credential && res.credential.accessToken);
+      await syncStore.set(u.uid, st);
+      entering = false; seen = st.base; begin(u); await sync();
+    } catch (e) {
+      entering = false; const c = String(e && e.code || '');
+      if (auth.currentUser) await auth.signOut().catch(() => {});
+      stop();
+      if (!/cancel|popup-closed/.test(c)) app.say(/popup-blocked/.test(c) ? '瀏覽器阻擋了登入視窗，請允許彈出視窗後再試' : c === 'new' ? '雲端資料來自較新的版本，請先更新「找數」' : c === 'norc' ? '找不到解鎖鑰匙，未能讀取雲端資料' : /network|unavailable/.test(c) ? '未能連線，請稍後再試' : '未能登入，請稍後再試');
+    }
+  }
+  // 登入後取得鑰匙，並決定如何處理兩邊的紀錄
+  async function enter(u, token) {
+    const snap = await store.collection('vaults').doc(u.uid).get({ source: 'server' }), d = snap.exists ? snap.data() : null, keys = await KeyDrive.list(token, u.uid), old = await syncStore.get(u.uid);
+    if (!d) {
+      const kept = keys && keys[0], key = kept ? await Vault.read(Vault.raw(kept.key)) : await Vault.make(), id = kept ? kept.id : uid();
+      let rc = null;
+      if (!kept && !(keys && await KeyDrive.keep(token, u.uid, id, key))) { const code = Vault.code(); rc = await Vault.wrap(key, u.uid, code); if (!await app.cloudSheet({ kind: 'cloudcode', code, must: true })) throw oops('cancel'); }
+      return { key, keyId: id, rev: 0, base: null, rc };
+    }
+    if (d.app > FORMAT) throw oops('new');
+    const iv = d.iv.toUint8Array(), data = d.data.toUint8Array(), kept = (keys || []).find(k => k.id === d.key);
+    let key = kept && await Vault.read(Vault.raw(kept.key)), text;
+    if (!key) {
+      if (!d.rc) throw oops('norc');
+      key = await app.cloudSheet({ kind: 'cloudrc', text: '', err: '', busy: false, test: code => Vault.unwrap(d.rc, u.uid, code) });
+      if (!key) throw oops('cancel');
+      if (keys) await KeyDrive.keep(token, u.uid, d.key, key);
+    }
+    text = await Vault.open(key, u.uid, iv, data);
+    const cloud = JSON.parse(text);
+    if (old && old.base && old.keyId === d.key && shareBooks(JSON.parse(old.base), app.db)) return { ...old, key };
+    if (emptyDb(app.db)) app.cloudPut(cloud);
+    else if (shareText(app.db) !== text) {
+      const way = await app.cloudSheet({ kind: 'cloudpick', here: app.db.ledgers.reduce((t, l) => t + l.records.length, 0), there: cloud.ledgers.reduce((t, l) => t + l.records.length, 0) });
+      if (!way) throw oops('cancel');
+      app.cloudPut(way === 'both' ? joinDb(app.db, cloud) : cloud);
+    }
+    return { key, keyId: d.key, rev: d.rev, base: text, rc: null };
+  }
+
+  async function sync() {
+    if (!user || entering) return;
+    if (running) { again = true; return; }
+    running = true; clearTimeout(timer); ui.note = 'sync';
+    try { await lock(round); } catch (e) { if (user) fail(e); }
+    running = false; if (again) { again = false; touch(200); }
+  }
+  async function round() {
+    const me = user.uid;
+    for (let i = 0; i < 6; i++) {
+      const st = await syncStore.get(me); if (!user || user.uid !== me) return;
+      if (!st || !st.key) return leave('again');
+      const snap = await ref().get({ source: 'server' }), d = snap.exists ? snap.data() : null;
+      if (!user || user.uid !== me) return;
+      if (!d && st.rev) return leave('gone');
+      if (d && d.key !== st.keyId) return leave('again');
+      if (d && d.app > FORMAT) throw oops('new');
+      // 其他分頁已同步過較新的內容，先合併到這個分頁，以免用舊內容覆蓋
+      if (seen && st.base && seen !== st.base) {
+        if (app.sheet || app.wheel) { ui.note = 'hold'; return; }
+        app.save(); app.cloudPut(merge3(JSON.parse(seen), copy(app.db), JSON.parse(st.base)));
+      }
+      seen = st.base;
+      if (d && d.rev !== st.rev) {
+        const text = await Vault.open(st.key, me, d.iv.toUint8Array(), d.data.toUint8Array()), cloud = JSON.parse(text), base = st.base && JSON.parse(st.base);
+        if (!user || user.uid !== me) return;
+        if (app.sheet || app.wheel) { ui.note = 'hold'; return; } // 正在使用面板，關閉後再更新
+        app.save();
+        app.cloudPut(base && shareBooks(base, app.db) ? merge3(base, copy(app.db), cloud) : joinDb(app.db, cloud));
+        Object.assign(st, { base: text, rev: d.rev }); await syncStore.set(me, st); seen = text;
+      }
+      app.save();
+      const text = shareText(app.db);
+      if (text !== st.base) {
+        try { st.rev = await write(st, text); } catch (e) { if (e.code === 'moved') continue; throw e; }
+        Object.assign(st, { base: text, rc: null }); await syncStore.set(me, st); seen = text;
+      }
+      ui.rev = st.rev; ui.note = 'ok'; ui.at = Date.now(); return;
+    }
+    throw oops('unavailable');
+  }
+  async function write(st, text, rc) {
+    const box = await Vault.seal(st.key, user.uid, text), B = firebase.firestore.Blob;
+    if (box.data.length > 1e6) throw oops('big');
+    const at = ref();
+    return store.runTransaction(async t => {
+      const s = await t.get(at), d = s.exists ? s.data() : null;
+      if ((d ? d.rev : 0) !== st.rev || d && d.key !== st.keyId) throw oops('moved');
+      t.set(at, { v: 1, app: FORMAT, rev: st.rev + 1, key: st.keyId, rc: rc || (d ? d.rc : st.rc) || null, iv: B.fromUint8Array(box.iv), data: B.fromUint8Array(box.data), at: firebase.firestore.FieldValue.serverTimestamp() });
+      return st.rev + 1;
+    });
+  }
+  async function leave(why) {
+    const id = user && user.uid; stop();
+    if (id && why) await syncStore.drop(id).catch(() => {});
+    await auth.signOut().catch(() => {});
+    if (why) app.say(why === 'gone' ? '雲端資料已被刪除，此裝置的紀錄不受影響' : '請重新登入，以繼續同步');
+  }
+  // 登出後保留上次同步的版本，方便再次登入時準確合併；鑰匙會移除
+  async function logout() {
+    const id = user.uid; clearTimeout(timer);
+    await lock(async () => { const st = await syncStore.get(id); if (st) { delete st.key; await syncStore.set(id, st); } });
+    await leave(''); app.say('已登出，紀錄仍保留在此裝置');
+  }
+  async function erase() {
+    try {
+      const u = user, at = ref(); if (off) off(); off = null;
+      await lock(async () => { await at.delete(); await syncStore.drop(u.uid); });
+      stop(); await u.delete().catch(() => auth.signOut()); app.say('已刪除雲端資料，此裝置的紀錄不受影響');
+    } catch (e) { if (user) begin(user); app.say('未能刪除，請連線後再試'); }
+  }
+  async function newCode() {
+    const code = Vault.code();
+    try {
+      const st = await syncStore.get(user.uid), rc = await Vault.wrap(st.key, user.uid, code);
+      if (!await app.cloudSheet({ kind: 'cloudcode', code, must: false })) return;
+      await sync();
+      await lock(async () => { const now = await syncStore.get(user.uid); now.rev = await write(now, now.base, rc); await syncStore.set(user.uid, now); ui.rev = now.rev; });
+      app.say('已儲存新的復原碼，舊的不再有效');
+    } catch (e) { app.say('未能儲存復原碼，請連線後再試'); }
+  }
+  addEventListener('online', () => touch(500));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) touch(300); });
+  return { load, login, logout, erase, newCode, sync, touch };
+}
+
 if (!window.Vue) document.getElementById('fail').hidden = false;
 else Vue.createApp({
   data() {
@@ -1243,7 +1518,7 @@ else Vue.createApp({
     db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || []; db.hush = db.hush || [];
     db.ledgers.forEach((l, i) => { if (pick6(l.dye) === undefined) l.dye = i % 6; });
     const known = db.ledgers.find(l => l.me && l.me !== '我');
-    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
+    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null, cloud: { on: !!CLOUD && !window.JausouApp, sdk: false, st: 'off', email: '', note: '', at: 0, rev: 0 } };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
@@ -1263,6 +1538,7 @@ else Vue.createApp({
     addEventListener('popstate', this.onBack);
     setInterval(this.tick, 60000);
     this.save(); this.fetchRates();
+    if (this.cloud.on) { this.link = makeCloud(this); if (localStorage.getItem('js_cloud') || !this.db.myName) this.link.load().catch(() => {}); }
     if (localStorage.getItem(STORE + '_bad') && !this.db.badSeen) { this.db.badSeen = true; this.say('上次的資料未能讀取，已回復較早的紀錄'); }
     if (window.JausouApp) this.ready = true; // Android 版：所有檔案已在 app 內
     else if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -1276,7 +1552,10 @@ else Vue.createApp({
   watch: {
     db: { deep: true, handler() { if (this.adopting) this.adopting = false; else this.save(); } },
     place: { flush: 'post', handler(now, old) { this.track(now, old); } },
-    sheet(s) { if (s) this.toast = null; if (s) this.$nextTick(() => this.$refs.sheet && this.$refs.sheet.focus()); this.newName = ''; this.newCat = ''; }
+    // 登入視窗必須在點按後立即打開，所以進入設定頁時先準備好
+    tab(t) { if (t === 6 && this.link) this.link.load().catch(() => {}); },
+    over(v) { if (!v && this.link && this.cloud.note === 'hold') this.link.touch(100); },
+    sheet(s, old) { if (old && old.reply && (!s || s.reply !== old.reply)) old.reply(null); if (s) this.toast = null; if (s) this.$nextTick(() => this.$refs.sheet && this.$refs.sheet.focus()); this.newName = ''; this.newCat = ''; }
   },
   computed: {
     led() { return this.db.ledgers.find(l => l.id === this.db.active); },
@@ -1376,7 +1655,11 @@ else Vue.createApp({
       });
       return out;
     },
-    needBackup() { return this.db.ledgers.reduce((t, l) => t + l.records.length, 0) >= 10 && this.now - num(this.db.backupAt) > 30 * 864e5 && this.now > num(this.db.snooze); },
+    cloudText() {
+      const c = this.cloud, t = { sync: '正在同步……', hold: '正在同步……', wait: '未能連線，連線後會自動同步', full: '今日的免費用量已用完，稍後會再試', new: '雲端資料來自較新的版本，請先更新「找數」', big: '紀錄太多，未能上傳。請匯出備份', bad: '同步時出現問題，稍後會再試' };
+      return t[c.note] || (c.at ? '已同步，' + (this.now - c.at < 90000 ? '剛剛更新' : new Date(c.at).toTimeString().slice(0, 5) + ' 更新') : '');
+    },
+    needBackup() { return this.cloud.st !== 'on' && this.db.ledgers.reduce((t, l) => t + l.records.length, 0) >= 10 && this.now - num(this.db.backupAt) > 30 * 864e5 && this.now > num(this.db.snooze); },
     todaySpent() { return this.spentOn(dateKey(this.now)); },
     tabs() { return this.db.money ? TABS.map((t, i) => i === 4 ? { name: '資產', icon: 'M4 8h16v11H4zM4 8l12-4v4M15 13.5h5' } : t) : TABS; },
     all() { return this.db.allBooks && this.db.ledgers.length > 1; },
@@ -1585,8 +1868,20 @@ else Vue.createApp({
         const text = JSON.stringify(this.db);
         if (text === this.raw && text === now) return;
         localStorage.setItem(STORE, text); this.raw = text;
+        if (this.link) this.link.touch();
       } catch (e) { this.say('未能儲存，請檢查瀏覽器的儲存空間'); }
     },
+    // ---- 帳戶和同步 ----
+    cloudPut(db) { ONLY_HERE.forEach(k => { if (this.db[k] === undefined) delete db[k]; else db[k] = this.db[k]; }); this.adopt(db); this.save(); },
+    // 打開面板並等待回答；關閉面板等於取消
+    cloudSheet(s) { return new Promise(done => { this.sheet = { ...s, reply: done }; }); },
+    cloudReply(v) { const s = this.sheet; s.reply(v); this.sheet = null; },
+    async cloudUnlock() {
+      const s = this.sheet; if (s.busy) return; s.busy = true; s.err = '';
+      try { const key = await s.test(s.text); if (this.sheet === s) this.cloudReply(key); } catch (e) { s.err = '復原碼不正確，請再檢查'; s.busy = false; }
+    },
+    async copyCode(s) { s.copied = await this.copyText([s.code], true); },
+    cloudErase() { this.ask('刪除雲端資料？', '雲端上的紀錄會被永久刪除，其他裝置亦會停止同步。每部裝置上的紀錄仍會保留。', '刪除', () => this.link.erase()); },
     // 另一個分頁儲存了新資料時，更新本分頁
     pull() {
       const now = localStorage.getItem(STORE);
@@ -2088,13 +2383,14 @@ else Vue.createApp({
       return this.copyText(['「' + this.led.name + '」報告', this.dateText(r.a) + '至' + this.dateText(r.b) + '，共 ' + r.days + ' 日', ...(this.led.me ? ['我的支出：' + this.hkd(r.mine)] : []), '全體分帳總額：' + money(this.groupTotal, c), '各貨幣帳單：' + r.curs.map(([k, v]) => k + ' ' + money(v, k)).join('、'),
         ...this.people.map(p => p.name + '：消費 ' + money(p.used, c)), ...(this.led.pays.length ? ['已還款：' + money(r.paid, c)] : []), ...(this.transfers.length ? ['未還款：', ...this.settleLines()] : ['分帳已全部結清'])]);
     },
-    async copyText(lines) {
+    async copyText(lines, stay) {
       const text = lines.join('\n'); let ok = false;
       try { if (window.JausouApp) window.JausouApp.copy(text); else await navigator.clipboard.writeText(text); ok = true; }
       catch (e) {
         const box = document.createElement('textarea'); box.value = text; box.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(box); box.select();
         try { ok = document.execCommand('copy'); } catch (x) { /* 下方會提示 */ } box.remove();
       }
+      if (stay) return ok;
       this.sheet = null; this.$nextTick(() => this.say(ok ? '已複製，可以貼到訊息內' : '未能複製，請重試'));
     },
     openPay(t, p) { this.sheet = { kind: 'pay', p, from: t.from, to: t.to, due: p ? 0 : t.amt, amt: String(fromUnits(toUnits(t.amt, this.sCur), this.sCur)), how: p ? p.how || '' : '', date: dateKey(p ? p.at : this.now), w: p ? p.w || '' : this.defaultW(this.sCur, t.to === this.led.me), mine: [t.from, t.to].includes(this.led.me), err: '' }; },
