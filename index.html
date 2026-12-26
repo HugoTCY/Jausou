@@ -184,16 +184,33 @@ header .seg button[aria-pressed=true] { background:var(--paper); box-shadow:none
 .swatches .dye { border:0; color:#fff; } .swatches button[aria-pressed=true] { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 @media (prefers-reduced-motion:reduce) { .flap { display:none; } }
 
-footer { position:relative; height:calc(78px + env(safe-area-inset-bottom)); flex:none; display:grid; grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr); gap:10px; padding:8px max(12px, calc((100% - 480px) / 2)) 0; align-items:start; }
-footer > :not(.handle) { height:62px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.35; color:var(--cream); }
-footer button:not(.handle) { font-weight:700; color:#fff; }
-.handle { width:62px; height:62px; border-radius:50%; background:var(--paper); color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; line-height:17px; font-weight:700; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; box-shadow:inset 0 0 0 2px var(--paper), inset 0 0 0 3.5px var(--copper); }
+footer { position:relative; height:calc(78px + env(safe-area-inset-bottom)); flex:none; display:grid; grid-template-columns:minmax(0,1fr) 132px minmax(0,1fr); gap:10px; padding:8px max(12px, calc((100% - 480px) / 2)) 0; align-items:start; background:var(--paper); }
+footer > :not(.handle) { height:62px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.35; color:var(--ink); }
+.handle { width:132px; height:50px; margin-top:6px; border-radius:25px; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px; font-size:16px; line-height:20px; font-weight:700; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; box-shadow:0 4px 14px rgba(24,50,75,.28); transition:transform .12s ease-out; }
+.handle:active { transform:scale(.95); }
 svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 .shade { position:absolute; inset:0; z-index:20; width:100%; background:linear-gradient(rgba(13,29,45,.8) 40%,rgba(13,29,45,.98) 74%); cursor:default; }
-.wheel { position:absolute; z-index:21; left:50%; bottom:env(safe-area-inset-bottom); width:390px; height:252px; margin-left:-195px; transform-origin:50% 100%; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; }
-.wheel .slot { position:absolute; left:156px; top:35px; width:78px; height:78px; border-radius:50%; background:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:15px; line-height:18px; font-weight:700; touch-action:none; transition:transform .32s cubic-bezier(.2,.8,.3,1.1), opacity .2s; }
-.wheel.drag .slot { transition:none; } .wheel.hold .slot { transition:transform .16s ease-out; }
+.wheel { position:absolute; z-index:21; left:50%; bottom:env(safe-area-inset-bottom); width:390px; height:252px; margin-left:-195px; transform-origin:50% 100%; touch-action:none; user-select:none; -webkit-user-select:none; }
+.wheel .slot { position:absolute; left:156px; top:35px; width:78px; height:78px; border-radius:50%; background:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:15px; line-height:18px; font-weight:700; touch-action:none; transition:transform .16s ease-out; }
 .wheel .slot.on { background:var(--accent); color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.7); }
+.fan { position:absolute; inset:0; z-index:20; }
+/* 打開：膠囊收成「✕」，選項由膠囊散開；收起時相反 */
+.fan-enter-active .shade { animation:shade-in .24s ease-out backwards; }
+.fan-enter-active .slot { animation:slot-in .3s cubic-bezier(.2,.9,.3,1.12) var(--d) backwards; }
+.fan-enter-active .close { animation:pill-in .26s cubic-bezier(.3,.7,.2,1) backwards; }
+.fan-enter-active .close svg { animation:shade-in .16s ease-out .12s backwards; }
+.fan-leave-active { pointer-events:none; }
+.fan-leave-active .shade { animation:shade-out .22s ease-in forwards; }
+.fan-leave-active .slot { animation:slot-out .2s cubic-bezier(.5,0,.8,.5) forwards; }
+.fan-leave-active .close { animation:pill-out .22s cubic-bezier(.3,.7,.2,1) forwards; }
+.fan-leave-active .close svg { animation:shade-out .08s linear forwards; }
+@keyframes shade-in { from { opacity:0; } }
+@keyframes shade-out { to { opacity:0; } }
+@keyframes slot-in { from { transform:translate(0,138px) scale(.3); opacity:0; } }
+@keyframes slot-out { 60% { opacity:1; } to { transform:translate(0,138px) scale(.3); opacity:0; } }
+@keyframes pill-in { from { left:129px; width:132px; top:187px; height:50px; border-radius:26px; background:var(--navy); border-color:transparent; opacity:0; } }
+@keyframes pill-out { to { left:129px; width:132px; top:187px; height:50px; border-radius:26px; background:var(--navy); border-color:transparent; opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .fan * { animation:none !important; } }
 .wheel .close { position:absolute; left:169px; top:186px; width:52px; height:52px; border-radius:50%; border:1px solid var(--hedge); color:#fff; display:grid; place-items:center; }
 .welcome { position:absolute; inset:0; z-index:25; overflow-y:auto; padding:calc(56px + env(safe-area-inset-top)) 24px 32px; background:var(--paper); }
 .welcome h1 { font-size:26px; }
@@ -285,7 +302,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         </div>
       </section>
       <div v-if="!records.length" class="panel none"><p v-if="sorted.length">找不到符合的紀錄。</p>
-        <template v-else><b>未有紀錄</b><p>按「＋ 記帳」新增第一筆支出。</p><p class="mute">按底部的圓形按鈕，或把它向上拖，可以前往結算、統計等功能。</p></template></div>
+        <template v-else><b>未有紀錄</b><p>按「＋ 記帳」新增第一筆支出。</p><p class="mute">按底部的按鈕，或把它向上拖，可以前往結算、統計等功能。</p></template></div>
       <button v-if="records.length > LIMIT && !showAll" class="pill" style="width:100%;margin-top:14px" @click="showAll = true">顯示全部 {{ records.length }} 項</button>
       </div></div>
     </template>
@@ -542,21 +559,21 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   </div>
 
   <footer :inert="covered">
-    <button v-if="tab === 1" :aria-expanded="!padShut" @click="togglePad">{{ padShut ? '展開' : '收起' }}計數機</button><span v-else aria-hidden="true">功能選單</span>
+    <button v-if="tab === 1" :aria-expanded="!padShut" @click="togglePad">{{ padShut ? '展開' : '收起' }}計數機</button><span v-else></span>
     <button class="handle" ref="handle" :aria-label="'打開功能轉盤，目前是' + tabs[tab].name" @click="tapHandle" @pointerdown="holdDown">
       <svg class="ic" width="26" height="26" viewBox="0 0 24 24"><path :d="tabs[tab].icon"></path></svg>{{ tabs[tab].name }}</button>
-    <span aria-hidden="true">點按，或拖到<br>選項後放開</span>
+    <span></span>
   </footer>
 
   <!-- 轉盤 -->
-  <template v-if="wheel">
+  <transition name="fan" :duration="calm ? 0 : { enter: 380, leave: 220 }"><div v-if="wheel" class="fan">
     <button class="shade" aria-label="收起轉盤" tabindex="-1" @click="closeWheel"></button>
-    <div class="wheel" ref="wheel" role="group" aria-label="功能轉盤" :class="{drag: dragging, hold}" :style="{transform: 'scale(' + scale + ')'}" @pointerdown="wDown" @pointermove="wMove" @pointerup="wUp" @pointercancel="wUp" @keydown="wKey">
+    <div class="wheel" ref="wheel" role="group" aria-label="功能轉盤" :style="{transform: 'scale(' + scale + ')'}" @pointerdown="wDown" @pointermove="wMove" @pointerup="wUp" @pointercancel="wUp" @keydown="wKey">
       <button v-for="s in slots" :key="s.name" class="slot" :class="{on: s.near}" :style="s.style" :aria-current="s.i === tab ? 'page' : null" :data-i="s.i" @click="pick(s.i)">
         <svg class="ic" width="27" height="27" viewBox="0 0 24 24"><path :d="s.icon"></path></svg>{{ s.name }}</button>
       <button class="close" aria-label="收起轉盤" @click="closeWheel"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
     </div>
-  </template>
+  </div></transition>
 
   <!-- 首次開啟：先確認使用者的名字 -->
   <form v-if="!db.myName" class="welcome" :inert="!!sheet" @submit.prevent="saveName">
@@ -903,7 +920,7 @@ const EPS = { HKD: 0.05, JPY: 0.5, KRW: 0.5, TWD: 0.5 };           // 低於此�
 const CATS = ['飲食', '交通', '購物', '家居', '娛樂', '其他'];
 // 有滑鼠的裝置通常有鍵盤，可以直接輸入，所以預設收起計數機
 // 輕微震動：Android 版用系統的觸感回饋，瀏覽器用網頁震動；不支援的裝置（例如 iPhone）會略過
-const buzz = strong => { try { if (window.JausouApp) window.JausouApp.buzz(!!strong); else if (navigator.vibrate) navigator.vibrate(strong ? 18 : 10); } catch (e) { /* 不影響操作 */ } };
+const buzz = strong => { try { if (window.JausouApp) window.JausouApp.buzz(!!strong); else if (navigator.vibrate) navigator.vibrate(strong ? 18 : 14); } catch (e) { /* 不影響操作 */ } };
 const TYPES = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const padPref = () => { let v; try { v = localStorage.getItem('js_pad'); } catch (e) { /* 使用預設 */ } return v ? v === 'shut' : TYPES; };
 const TABS = [
@@ -1556,7 +1573,7 @@ else Vue.createApp({
     db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || []; db.hush = db.hush || [];
     db.ledgers.forEach((l, i) => { if (pick6(l.dye) === undefined) l.dye = i % 6; });
     const known = db.ledgers.find(l => l.me && l.me !== '我');
-    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null, cloud: { on: cloudOn(), sdk: false, st: 'off', email: '', note: '', at: 0, rev: 0 } };
+    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, wheel: false, scale: 1, hold: null, aim: -1, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null, cloud: { on: cloudOn(), sdk: false, st: 'off', email: '', note: '', at: 0, rev: 0 } };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
@@ -1590,6 +1607,7 @@ else Vue.createApp({
   watch: {
     db: { deep: true, handler() { if (this.adopting) this.adopting = false; else this.save(); } },
     place: { flush: 'post', handler(now, old) { this.track(now, old); } },
+    wheel(v) { if (window.JausouApp && window.JausouApp.bar) window.JausouApp.bar(v); },
     // 登入視窗必須在點按後立即打開，所以進入設定頁時先準備好
     tab(t) { if (t === 6 && this.link) this.link.load().catch(() => {}); },
     over(v) { if (!v && this.link && this.cloud.note === 'hold') this.link.touch(100); },
@@ -1886,15 +1904,11 @@ else Vue.createApp({
 
     // ---- 轉盤 ----
     slots() {
-      // 按住拖動時，六個選項同時展開，位置固定
-      if (this.hold) return this.tabs.slice(0, 6).map((t, i) => {
-        const th = (i - 2.5) * 32 * Math.PI / 180, on = i === this.aim;
-        return { ...t, i, near: on, style: { transform: `translate(${Math.sin(th) * 152}px,${(1 - Math.cos(th)) * 152}px) scale(${on ? 1.18 : 1})`, zIndex: on ? 12 : 10 } };
-      });
+      // 點按和拖動使用相同畫面：六個選項的位置固定，手指所指的一個放大，否則顯示目前的頁面
+      const now = this.aim >= 0 ? this.aim : this.tab;
       return this.tabs.slice(0, 6).map((t, i) => {
-        let o = ((i - this.pos) % 6 + 6) % 6; if (o > 3) o -= 6;
-        const a = Math.abs(o), c = Math.max(0, 1 - a), th = o * 40 * Math.PI / 180;
-        return { ...t, i, near: a < .5, style: { transform: `translate(${Math.sin(th) * 152}px,${(1 - Math.cos(th)) * 152}px) rotate(${-5 * c}deg) scale(${1 + .3 * c})`, zIndex: 10 - Math.round(a * 3), opacity: a > 2.4 ? 0 : 1, visibility: a > 2.6 ? 'hidden' : 'visible' } };
+        const th = (i - 2.5) * 32 * Math.PI / 180, on = i === now;
+        return { ...t, i, near: on, style: { transform: `translate(${Math.sin(th) * 152}px,${(1 - Math.cos(th)) * 152}px) scale(${on ? 1.18 : 1})`, zIndex: on ? 12 : 10, '--d': Math.abs(i - 2.5) * 16 - 8 + 'ms' } };
       });
     }
   },
@@ -2621,34 +2635,38 @@ else Vue.createApp({
     removeBook(l) { this.ask('刪除帳簿？', '「' + l.name + '」和當中所有紀錄會被刪除，無法復原。' + this.walletNote(l), '刪除', () => { this.db.moves.forEach(m => { if (m.book === l.id) m.book = ''; }); const rest = this.db.ledgers.filter(x => x.id !== l.id); if (this.db.active === l.id) { this.switchBook(rest[0]); this.go(5); } this.db.ledgers = rest; }); },
 
     // ---- 轉盤 ----
-    go(i) { const n = Math.round(this.pos); let d = ((i - n) % 6 + 6) % 6; if (d > 3) d -= 6; this.pos = n + d; this.show(i); },
+    go(i) { this.show(i); },
     show(i) { if (i !== this.tab) { this.tab = i; this.padShut = padPref(); this.$nextTick(() => this.$refs.main.scrollTop = 0); } },
     togglePad() { this.padShut = !this.padShut; try { localStorage.setItem('js_pad', this.padShut ? 'shut' : 'open'); } catch (e) { /* 無法儲存時只影響下次開啟 */ } },
-    // 設定頁不在轉盤上，轉盤停留在之前的一格
-    slotNow() { return this.tab < 6 ? this.tab : (Math.round(this.pos) % 6 + 6) % 6; },
+    // 設定頁不在轉盤上，以之前的一頁為準
+    slotNow() { return this.tab < 6 ? this.tab : this.back; },
+    // 手指指着哪一個選項；(dx, dy) 是與轉盤中心的距離，向上為正。-1 代表沒有
+    aimAt(dx, dy) {
+      const deg = Math.atan2(dx, dy) * 180 / Math.PI, was = this.aim;
+      this.aim = Math.hypot(dx, dy) < 62 * this.scale || Math.abs(deg) > 105 ? -1 : Math.max(0, Math.min(5, Math.round(deg / 32 + 2.5)));
+      if (this.aim >= 0 && this.aim !== was) buzz(0);
+    },
     toggleSet() { if (this.tab === 6) this.go(this.back); else { this.back = this.tab; this.show(6); } },
     openWheel() { this.toast = null; this.wheel = true; this.$nextTick(() => this.focusSlot()); },
     closeWheel() { this.wheel = false; this.$nextTick(() => this.$refs.handle.focus({ preventScroll: true })); },
     focusSlot() { const b = this.$refs.wheel && this.$refs.wheel.querySelector('[data-i="' + this.slotNow() + '"]'); if (b) b.focus({ preventScroll: true }); },
-    tapHandle() { if (this.pulled) { this.pulled = false; return; } if (!this.wheel) this.openWheel(); },
-    // 按住圓形按鈕，拖向選項後放開即可前往；拖回中央放開便取消。監聽放在 window，轉盤展開後仍可跟隨手指
+    tapHandle() { this.tapped = true; if (this.pulled) { this.pulled = false; return; } if (!this.wheel) this.openWheel(); },
+    // 按住底部的按鈕，拖向選項後放開即可前往；拖回中央放開便取消。監聽放在 window，轉盤展開後仍可跟隨手指
     holdDown(e) {
       if (this.wheel || e.button || !e.isPrimary) return;
       const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, box = e.currentTarget.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-      let far = false; this.pulled = false; buzz(1);
+      let far = false, out = false; this.pulled = this.tapped = false; buzz(1);
       const move = v => {
         if (v.pointerId !== id) return;
         if (!this.hold) { if (Math.hypot(v.clientX - x0, v.clientY - y0) < 12) return; this.hold = true; this.pulled = true; this.aim = -1; this.openWheel(); }
-        const dx = v.clientX - cx, dy = cy - v.clientY, deg = Math.atan2(dx, dy) * 180 / Math.PI;
-        const was = this.aim;
-        this.aim = Math.hypot(dx, dy) < 62 * this.scale || Math.abs(deg) > 105 ? -1 : Math.max(0, Math.min(5, Math.round(deg / 32 + 2.5)));
-        if (this.aim >= 0) { far = true; if (this.aim !== was) buzz(0); }
+        // 膠囊較闊，由邊緣開始拖時不立即選中旁邊的選項
+        out = out || Math.hypot(v.clientX - x0, v.clientY - y0) >= 40; if (out) this.aimAt(v.clientX - cx, cy - v.clientY); if (this.aim >= 0) far = true;
       };
       const end = v => {
         if (v.pointerId !== id) return;
         ['pointermove', 'pointerup', 'pointercancel'].forEach((k, i) => removeEventListener(k, i ? end : move));
         // 剛拖動完，瀏覽器可能會略過緊接的點按，所以稍後補回
-        if (!this.hold) { if (v.type === 'pointerup' && v.pointerType !== 'mouse') setTimeout(() => { if (!this.covered) this.openWheel(); }, 80); return; }
+        if (!this.hold) { if (v.type === 'pointerup' && v.pointerType !== 'mouse') setTimeout(() => { if (!this.tapped && !this.covered) this.openWheel(); }, 80); return; }
         const to = this.aim; this.hold = null; this.aim = -1; setTimeout(() => { this.pulled = false; }, 60);
         if (!this.wheel) return;
         if (v.type === 'pointerup' && to >= 0) { this.go(to); this.closeWheel(); }
@@ -2657,19 +2675,22 @@ else Vue.createApp({
       addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
     },
     pick(i) { if (this.moved) return; buzz(1); this.go(i); clearTimeout(this.ct); this.ct = setTimeout(this.closeWheel, 260); },
-    wDown(e) { clearTimeout(this.ct); this.start = { x: e.clientX, pos: this.pos }; this.moved = false; },
-    wMove(e) {
-      if (!this.start) return;
-      const dx = (e.clientX - this.start.x) / this.scale;
-      if (!this.moved) { if (Math.abs(dx) < 6) return; this.moved = true; this.dragging = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* 不影響操作 */ } }
-      this.pos = this.start.pos - dx / 88;
+    // 轉盤打開後，也可以滑過選項再放開
+    wDown(e) {
+      clearTimeout(this.ct); this.moved = false; if (e.button || !e.isPrimary) return;
+      const b = e.currentTarget.querySelector('.close').getBoundingClientRect(); this.start = { x: e.clientX, y: e.clientY, cx: b.left + b.width / 2, cy: b.top + b.height / 2 };
     },
-    wUp() {
+    wMove(e) {
+      const o = this.start; if (!o) return;
+      if (!this.moved) { if (Math.hypot(e.clientX - o.x, e.clientY - o.y) < 12) return; this.moved = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* 不影響操作 */ } }
+      this.aimAt(e.clientX - o.cx, o.cy - e.clientY);
+    },
+    wUp(e) {
       if (!this.start) return;
-      this.start = null;
+      this.start = null; const to = this.aim; this.aim = -1;
       if (!this.moved) return;
-      this.dragging = false; this.pos = Math.round(this.pos); this.show((this.pos % 6 + 6) % 6);
-      setTimeout(() => { this.moved = false; }, 0); this.ct = setTimeout(this.closeWheel, 260);
+      setTimeout(() => { this.moved = false; }, 0);
+      if (e.type === 'pointerup' && to >= 0) { this.go(to); this.closeWheel(); }
     },
     wKey(e) { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); this.go((this.slotNow() + d + 6) % 6); this.$nextTick(this.focusSlot); } }
   }

@@ -7,10 +7,13 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.DocumentsContract;
-import android.view.HapticFeedbackConstants;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -73,6 +76,7 @@ public class MainActivity extends Activity {
     web.setWebViewClient(new Client());
     web.setWebChromeClient(new Chrome());
     setContentView(web);
+    if (Build.VERSION.SDK_INT >= 27) bottom(false);
     if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + ROOT);
   }
 
@@ -109,6 +113,12 @@ public class MainActivity extends Activity {
     } else super.onActivityResult(code, result, data);
   }
 
+  private void bottom(boolean dark) {
+    View v = getWindow().getDecorView(); int light = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR, now = v.getSystemUiVisibility();
+    v.setSystemUiVisibility(dark ? now & ~light : now | light);
+    getWindow().setNavigationBarColor(getColor(dark ? R.color.shade : R.color.paper));
+  }
+
   private void noFiles() { Toast.makeText(this, "找不到「檔案」程式，未能選擇檔案", Toast.LENGTH_LONG).show(); }
 
   private void saved(boolean ok) { web.evaluateJavascript("window.jausouSaved&&jausouSaved(" + ok + ")", null); }
@@ -123,9 +133,15 @@ public class MainActivity extends Activity {
       });
     }
 
-    /** 系統內置的觸感回饋，不需要震動權限，並跟隨手機的觸感設定 */
+    /** 打開轉盤時，手機底部的導覽列跟隨畫面變深 */
+    @JavascriptInterface public void bar(boolean dark) { if (Build.VERSION.SDK_INT >= 27) runOnUiThread(() -> bottom(dark)); }
+
+    /** 輕震一下。系統的觸感回饋在部分手機上弱得感覺不到，所以直接使用震動馬達 */
     @JavascriptInterface public void buzz(boolean strong) {
-      runOnUiThread(() -> web.performHapticFeedback(strong ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK));
+      Vibrator v = getSystemService(Vibrator.class);
+      if (v == null || !v.hasVibrator()) return;
+      v.vibrate(Build.VERSION.SDK_INT >= 29 ? VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+          : VibrationEffect.createOneShot(strong ? 22 : 18, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
     /** 用瀏覽器開啟登入頁 */
@@ -178,7 +194,7 @@ public class MainActivity extends Activity {
       boolean again = gone > 0 && now - gone < 10000;
       gone = now;
       picking = null;
-      setContentView(new android.view.View(MainActivity.this));
+      setContentView(new View(MainActivity.this));
       v.destroy();
       open(null);
       if (again) finish();

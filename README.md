@@ -11,7 +11,7 @@ It works in any modern browser on a phone, tablet or computer, and can also be b
 
 ## Getting around
 
-Hold the round button at the bottom, drag to a screen and release, or tap it to open the wheel and tap a screen. Drag back to the centre to cancel. Phones that support it give a light vibration.
+Hold the button at the bottom, drag to a screen and release, or tap it to open the wheel and tap a screen. Drag back to the centre to cancel. Phones that support it give a light vibration.
 
 | Screen | What it does |
 |---|---|

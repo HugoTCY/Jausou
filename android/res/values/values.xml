@@ -2,6 +2,8 @@
 <resources>
   <string name="name">找數</string>
   <color name="navy">#19334C</color>
+  <color name="paper">#F8F5ED</color>
+  <color name="shade">#0E1F2F</color>
   <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:colorPrimary">@color/navy</item>
     <item name="android:colorAccent">@color/navy</item>
