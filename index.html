@@ -562,7 +562,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   <form v-if="!db.myName" class="welcome" :inert="!!sheet" @submit.prevent="saveName">
     <h1>你叫甚麼名字？</h1>
     <p>分帳時會用這個名字代表你，並標明「你」，避免和朋友混淆。</p>
-    <label for="mn">你的名字</label><input id="mn" class="field" v-model="hi.name" maxlength="12" autocomplete="nickname" placeholder="例如：阿文">
+    <label for="mn">你的名字</label><input id="mn" class="field" v-model="hi.name" maxlength="12" autocomplete="nickname">
     <template v-for="l in lost" :key="l.id"><div class="lab">在「{{ l.name }}」中，你是哪一位？</div>
       <div class="chips"><button v-for="n in l.members" :key="n" type="button" :aria-pressed="pickOf(l) === n" @click="hi.pick[l.id] = n">{{ n }}</button><button type="button" :aria-pressed="pickOf(l) === ''" @click="hi.pick[l.id] = ''">我不在當中</button></div></template>
     <p v-if="hi.err" class="warn" role="alert">{{ hi.err }}</p>
@@ -570,7 +570,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <button type="button" class="soft" style="width:100%" @click="$refs.file0.click()">已有備份，現在匯入</button>
     <button v-if="cloud.on" type="button" class="soft" style="width:100%;margin-top:10px" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : cloud.st === 'on' ? '已登入，請輸入名字' : cloud.st === 'away' ? '重新開啟登入頁' : '以 Google 登入，取回紀錄' }}</button>
     <input ref="file0" type="file" accept=".json,application/json" hidden aria-label="由備份開始" @change="importFile">
-    <p class="mute">名字只儲存在此裝置，之後可以在設定更改。</p>
+    <p class="mute">名字之後可以在設定更改。</p>
   </form>
 
   <!-- 底部面板 -->
