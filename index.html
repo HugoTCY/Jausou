@@ -1390,7 +1390,7 @@ function makeCloud(app) {
   }
   // 重新開啟 app，或其他分頁登入、登出
   async function back(u) {
-    if (!u) { if (user) stop(); ui.st = 'off'; return; }
+    if (!u) { if (user) stop(); else if (ui.st !== 'away') ui.st = 'off'; return; }
     if (user && user.uid === u.uid) return;
     const st = await syncStore.get(u.uid).catch(() => null);
     if (!st || !st.key) { ui.st = 'off'; return; }
