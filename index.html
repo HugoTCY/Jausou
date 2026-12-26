@@ -1297,12 +1297,8 @@ const blank = (led, db) => ({ w: db.lastW, early: null, paid: '', inCat: INCOMES
 // 所以用 Google 登入便能解鎖，而後台管理員只會看到亂碼。未填設定時，整個功能不會顯示。
 // 這些值只用來識別專案，並非密碼；保護資料的是 firestore.rules
 const CLOUD = { apiKey: 'AIzaSyAKfKcxvNcidPeY_ZWZtdB13zcZZJyMcv8', authDomain: 'jausou.firebaseapp.com', projectId: 'jausou', appId: '1:419541122124:web:ba74f2e877469cb8b908e9' };
-const CLOUD_OPEN = false; // 測試期間只在網址加上 ?login 時顯示
-const cloudOn = () => {
-  if (!CLOUD) return false;
-  if (window.JausouApp) return !!window.JausouApp.browse;
-  try { if (/[?&]login\b/.test(location.search)) localStorage.setItem('js_cloud_try', '1'); return CLOUD_OPEN || !!localStorage.getItem('js_cloud_try'); } catch (e) { return CLOUD_OPEN; }
-};
+// 舊版 APK 不能登入，所以不顯示
+const cloudOn = () => !!CLOUD && (!window.JausouApp || !!window.JausouApp.browse);
 const CLOUD_LIB = 'firebase-13.5.1/';
 const ONLY_HERE = ['active', 'rates', 'ratesAt', 'allBooks', 'snooze', 'badSeen']; // 只屬於這部裝置，不同步
 const shareText = db => JSON.stringify(Object.fromEntries(Object.entries(db).filter(([k]) => !ONLY_HERE.includes(k))));
