@@ -502,7 +502,8 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
           </template>
           <template v-else><b>用 Google 帳戶儲存紀錄</b>
             <p class="mute" style="margin:4px 0 12px">換手機或清除瀏覽器後，登入便能取回所有紀錄，手機和電腦也會自動同步。不登入亦可繼續使用。</p>
-            <button class="cta" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : '以 Google 登入' }}</button>
+            <button class="cta" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : cloud.st === 'away' ? '重新開啟登入頁' : '以 Google 登入' }}</button>
+            <p v-if="cloud.st === 'away'" style="margin:10px 0 0" role="status">請在瀏覽器完成登入，然後返回「找數」。</p>
             <p class="mute" style="margin:10px 0 0">登入時請允許存取雲端硬碟的 app 資料，用來存放你的加密鑰匙。「找數」不會看到你的其他檔案。</p></template>
         </div>
       </template>
@@ -567,7 +568,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
     <p v-if="hi.err" class="warn" role="alert">{{ hi.err }}</p>
     <button class="main-add" style="margin-top:28px">確認</button>
     <button type="button" class="soft" style="width:100%" @click="$refs.file0.click()">已有備份，現在匯入</button>
-    <button v-if="cloud.on" type="button" class="soft" style="width:100%;margin-top:10px" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : cloud.st === 'on' ? '已登入，請輸入名字' : '以 Google 登入，取回紀錄' }}</button>
+    <button v-if="cloud.on" type="button" class="soft" style="width:100%;margin-top:10px" :disabled="!cloud.sdk || cloud.st === 'busy'" @click="link.login()">{{ cloud.st === 'busy' ? '正在登入……' : cloud.st === 'on' ? '已登入，請輸入名字' : cloud.st === 'away' ? '重新開啟登入頁' : '以 Google 登入，取回紀錄' }}</button>
     <input ref="file0" type="file" accept=".json,application/json" hidden aria-label="由備份開始" @change="importFile">
     <p class="mute">名字只儲存在此裝置，之後可以在設定更改。</p>
   </form>
@@ -1281,7 +1282,8 @@ const blank = (led, db) => ({ w: db.lastW, early: null, paid: '', inCat: INCOMES
 const CLOUD = { apiKey: 'AIzaSyAKfKcxvNcidPeY_ZWZtdB13zcZZJyMcv8', authDomain: 'jausou.firebaseapp.com', projectId: 'jausou', appId: '1:419541122124:web:ba74f2e877469cb8b908e9' };
 const CLOUD_OPEN = false; // 測試期間只在網址加上 ?login 時顯示
 const cloudOn = () => {
-  if (!CLOUD || window.JausouApp) return false;
+  if (!CLOUD) return false;
+  if (window.JausouApp) return !!window.JausouApp.browse;
   try { if (/[?&]login\b/.test(location.search)) localStorage.setItem('js_cloud_try', '1'); return CLOUD_OPEN || !!localStorage.getItem('js_cloud_try'); } catch (e) { return CLOUD_OPEN; }
 };
 const CLOUD_LIB = 'firebase-13.5.1/';
@@ -1344,6 +1346,25 @@ const syncStore = {
   async run(mode, fn) { const d = await this.open(); return new Promise((ok, no) => { const t = d.transaction('s', mode), q = fn(t.objectStore('s')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); },
   get(k) { return this.run('readonly', s => s.get(k)); }, set(k, v) { return this.run('readwrite', s => s.put(v, k)); }, drop(k) { return this.run('readwrite', s => s.delete(k)); }
 };
+// Android 版的登入交接：app 產生一次性鑰匙，由瀏覽器的 app-login.html 登入後加密交回，十分鐘內有效
+const Handoff = {
+  EC: { name: 'ECDH', namedCurve: 'P-256' },
+  url64: u => Vault.b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  async start() {
+    const k = await crypto.subtle.generateKey(this.EC, false, ['deriveBits']), pub = new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey)), s = this.url64(Vault.rnd(18));
+    await syncStore.set('handoff', { key: k.privateKey, pub, s, at: Date.now() });
+    window.JausouApp.browse('https://hugotcy.github.io/Jausou/app-login.html#k=' + this.url64(pub) + '&s=' + s);
+  },
+  async finish(text) {
+    const h = await syncStore.get('handoff'), u = Vault.raw(text.replace(/-/g, '+').replace(/_/g, '/')), from = u.slice(0, 65);
+    if (!h || Date.now() - h.at > 6e5) throw oops('late');
+    const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', from, this.EC, false, []) }, h.key, 256), k = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array([...from, ...h.pub]), info: new TextEncoder().encode('jausou-login') }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const got = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(65, 77) }, key, u.slice(77))));
+    if (got.s !== h.s) throw oops('late');
+    await syncStore.drop('handoff'); return got;
+  }
+};
 const oops = code => Object.assign(new Error(code), { code });
 
 // app 是 Vue 元件；app.cloud 是畫面顯示的狀態
@@ -1384,13 +1405,24 @@ function makeCloud(app) {
   function stop() { clearTimeout(timer); if (off) off(); off = null; user = null; seen = null; ui.st = 'off'; ui.note = ''; ui.email = ''; ui.rev = 0; try { localStorage.removeItem('js_cloud'); } catch (e) { /* 不影響登出 */ } }
 
   async function login() {
-    if (!ui.sdk || ui.st !== 'off') return;
-    if (!window.CompressionStream || !(window.crypto && crypto.subtle)) return app.say('這個瀏覽器版本太舊，請更新後再登入');
+    if (!ui.sdk || ui.st !== 'off' && ui.st !== 'away') return;
+    if (!window.CompressionStream || !(window.crypto && crypto.subtle)) return app.say(window.JausouApp ? '手機的 Android System WebView 版本太舊，請在 Play 商店更新後再登入' : '這個瀏覽器版本太舊，請更新後再登入');
+    if (window.JausouApp) return Handoff.start().then(() => { ui.st = 'away'; }, () => app.say('未能登入，請稍後再試'));
+    const g = new firebase.auth.GoogleAuthProvider(); g.addScope('https://www.googleapis.com/auth/drive.appdata');
+    await join(async () => { const r = await auth.signInWithPopup(g); return [r.user, r.credential && r.credential.accessToken]; });
+  }
+  // Android 版：由瀏覽器登入後返回
+  async function receive() {
+    const box = window.JausouApp && window.JausouApp.takeLogin ? window.JausouApp.takeLogin() : ''; if (!box) return;
+    if (user || entering) return;
+    let got; try { got = await Handoff.finish(box); } catch (e) { ui.st = 'off'; return app.say('登入已過期，請再試一次'); }
+    try { await load(); } catch (e) { ui.st = 'off'; return app.say('未能登入，請稍後再試'); }
+    await join(async () => [(await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(got.id, got.at))).user, got.at]);
+  }
+  async function join(open) {
     entering = true; ui.st = 'busy';
     try {
-      const g = new firebase.auth.GoogleAuthProvider(); g.addScope('https://www.googleapis.com/auth/drive.appdata');
-      const res = await auth.signInWithPopup(g), u = res.user;
-      const st = await enter(u, res.credential && res.credential.accessToken);
+      const [u, token] = await open(), st = await enter(u, token);
       await syncStore.set(u.uid, st);
       entering = false; seen = st.base; begin(u); await sync();
     } catch (e) {
@@ -1513,7 +1545,7 @@ function makeCloud(app) {
   }
   addEventListener('online', () => touch(500));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) touch(300); });
-  return { load, login, logout, erase, newCode, sync, touch };
+  return { load, login, receive, logout, erase, newCode, sync, touch };
 }
 
 if (!window.Vue) document.getElementById('fail').hidden = false;
@@ -1544,7 +1576,7 @@ else Vue.createApp({
     addEventListener('popstate', this.onBack);
     setInterval(this.tick, 60000);
     this.save(); this.fetchRates();
-    if (this.cloud.on) { this.link = makeCloud(this); if (localStorage.getItem('js_cloud') || !this.db.myName) this.link.load().catch(() => {}); }
+    if (this.cloud.on) { this.link = makeCloud(this); if (window.JausouApp) { window.jausouLogin = () => this.link.receive(); this.link.receive(); } if (localStorage.getItem('js_cloud') || !this.db.myName) this.link.load().catch(() => {}); }
     if (localStorage.getItem(STORE + '_bad') && !this.db.badSeen) { this.db.badSeen = true; this.say('上次的資料未能讀取，已回復較早的紀錄'); }
     if (window.JausouApp) this.ready = true; // Android 版：所有檔案已在 app 內
     else if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

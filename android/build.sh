@@ -11,7 +11,7 @@ B=$(mktemp -d); trap 'rm -rf "$B"' EXIT
 mkdir -p "$B"/{www,res,gen,cls,dex,npm}
 
 # 網頁檔案；Google Fonts 改為 app 內的同一款字型
-cp ../index.html ../manifest.json ../vue-3.3.4.js ../icon-*.png "$B/www/"
+cp ../index.html ../manifest.json ../vue-3.3.4.js ../icon-*.png "$B/www/"; cp -r ../firebase-* "$B/www/"
 (cd "$B/npm" && npm pack --silent @fontsource-variable/noto-sans-hk@5 >/dev/null && tar xzf ./*.tgz)
 F="$B/npm/package"; mkdir "$B/www/files"
 sed "s/'Noto Sans HK Variable'/'Noto Sans HK'/" "$F/index.css" > "$B/www/fonts.css"

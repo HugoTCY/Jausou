@@ -96,6 +96,7 @@ The website has no build step.
 | File | Purpose |
 |---|---|
 | `index.html` | The whole app |
+| `app-login.html` | Browser sign-in page used by the Android app |
 | `sw.js` | Makes it work offline |
 | `vue-3.3.4.js` | The Vue library |
 | `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Home screen name and icons |
@@ -107,7 +108,7 @@ If you change the icons, `manifest.json` or the Vue file, also change the cache 
 
 ## Account and sync (optional)
 
-With a Firebase project, people can sign in with Google to keep their records in their account and sync them between devices. The feature stays hidden until `CLOUD` in `index.html` holds the project's web configuration. While `CLOUD_OPEN` is `false`, it only appears after opening the site once with `?login` at the end of the address. It is not in the Android app yet.
+With a Firebase project, people can sign in with Google to keep their records in their account and sync them between devices. The feature stays hidden until `CLOUD` in `index.html` holds the project's web configuration. While `CLOUD_OPEN` is `false`, it only appears after opening the site once with `?login` at the end of the address. Google does not allow signing in inside an app's embedded page, so the Android app opens `app-login.html` in the browser and gets the result back encrypted with a one-time key.
 
 - Records are compressed and encrypted on the device before upload, so whoever runs the Firebase project cannot read them. They can see email addresses, sign-in times and data sizes.
 - The key is kept in a hidden app folder in each person's own Google Drive. Signing in unlocks the records, and a recovery code can be created as a second way in.
@@ -118,11 +119,11 @@ To set it up, create a project on the free Spark plan, then:
 1. **Authentication:** enable Google sign-in, and add your site's domain under Authorized domains.
 2. **Firestore Database:** create a database in production mode and publish `firestore.rules`.
 3. **Google Cloud console, same project:** enable the Google Drive API, and add the `drive.appdata` scope to the consent screen.
-4. **Project settings:** add a web app and copy its configuration into `CLOUD`. These values identify the project and are not secret. The rules are what protect the data.
+4. **Project settings:** add a web app and copy its configuration into `CLOUD` in both `index.html` and `app-login.html`. These values identify the project and are not secret. The rules are what protect the data.
 
 ## Android app
 
-`android/` wraps the same files in a small app for Android 8 or later. Everything, including the font, is inside the APK, and only exchange rates use the network.
+`android/` wraps the same files in a small app for Android 8 or later. Everything, including the font, is inside the APK, and only exchange rates and the optional account use the network.
 
 **Installing**
 

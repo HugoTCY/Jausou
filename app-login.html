@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#18324b">
+<title>登入找數</title>
+<!-- Android 版的登入頁。Google 不容許在 app 內嵌的網頁登入，所以由瀏覽器完成，再把結果加密交回 app。 -->
+<style>
+body { margin:0; min-height:100vh; box-sizing:border-box; padding:15vh 24px 24px; background:#18324b; color:#f8f4ea; font:16px/1.6 'Noto Sans HK',system-ui,sans-serif; }
+main { max-width:400px; margin:0 auto; } h1 { font-size:22px; margin:0 0 10px; } p { margin:0 0 20px; }
+button, a.go { display:block; box-sizing:border-box; width:100%; min-height:50px; padding:12px; border:0; border-radius:8px; background:#f8f4ea; color:#18324b; font:inherit; font-weight:700; text-align:center; text-decoration:none; cursor:pointer; }
+button:disabled { opacity:.5; } [hidden] { display:none !important; } small { display:block; margin-top:18px; font-size:14px; opacity:.85; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t">登入「找數」</h1>
+  <p id="m">正在準備……</p>
+  <button id="b" hidden disabled>以 Google 登入</button>
+  <a id="g" class="go" hidden>返回「找數」</a>
+  <small id="n" hidden>請允許存取雲端硬碟的 app 資料，用來存放你的加密鑰匙。如果不是由你在「找數」app 開始登入，請關閉這一頁。</small>
+</main>
+<script>
+(async () => {
+  // 與 index.html 的 CLOUD 相同；這些值只用來識別專案，並非密碼
+  const CLOUD = { apiKey: 'AIzaSyAKfKcxvNcidPeY_ZWZtdB13zcZZJyMcv8', authDomain: 'jausou.firebaseapp.com', projectId: 'jausou', appId: '1:419541122124:web:ba74f2e877469cb8b908e9' }, LIB = 'firebase-13.5.1/';
+  const el = id => document.getElementById(id), say = t => { el('m').textContent = t; };
+  const raw = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const b64 = u => btoa(Array.from(u, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const ask = new URLSearchParams(location.hash.slice(1)), EC = { name: 'ECDH', namedCurve: 'P-256' };
+  let to, auth;
+  try { to = raw(ask.get('k')); if (to.length !== 65 || !/^[\w-]{16,64}$/.test(ask.get('s'))) throw 0; to = { raw: to, key: await crypto.subtle.importKey('raw', to, EC, false, []) }; }
+  catch (e) { return say('請在「找數」app 的設定頁按「以 Google 登入」，由 app 開啟這一頁。'); }
+  try {
+    for (const f of ['app', 'auth']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = LIB + f + '.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    // 獨立而不保存的登入，不影響這個瀏覽器內的網頁版
+    auth = firebase.initializeApp(CLOUD, 'handoff').auth(); auth.languageCode = 'zh-HK'; await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  } catch (e) { return say('未能連線，請檢查網絡，再重新整理這一頁。'); }
+  // 只有發出要求的 app 才能解讀
+  async function seal(text) {
+    const mine = await crypto.subtle.generateKey(EC, false, ['deriveBits']), pub = new Uint8Array(await crypto.subtle.exportKey('raw', mine.publicKey));
+    const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: to.key }, mine.privateKey, 256), h = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array([...pub, ...to.raw]), info: new TextEncoder().encode('jausou-login') }, h, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12)), box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+    return b64(new Uint8Array([...pub, ...iv, ...box]));
+  }
+  say('按下面的按鈕，選擇你的 Google 帳戶。完成後會返回 app。'); el('b').hidden = el('n').hidden = false; el('b').disabled = false;
+  el('b').onclick = async () => {
+    el('b').disabled = true;
+    try {
+      const g = new firebase.auth.GoogleAuthProvider(); g.addScope('https://www.googleapis.com/auth/drive.appdata');
+      const c = (await auth.signInWithPopup(g)).credential;
+      const d = await seal(JSON.stringify({ s: ask.get('s'), id: c.idToken, at: c.accessToken }));
+      await auth.signOut().catch(() => {});
+      history.replaceState(null, '', location.pathname);
+      el('g').href = 'intent://login?d=' + d + '#Intent;scheme=jausou;package=io.github.hugotcy.jausou;end';
+      el('b').hidden = el('n').hidden = true; el('g').hidden = false; el('t').textContent = '已登入'; say('如果沒有自動返回，請按下面的按鈕。');
+      location.href = el('g').href;
+    } catch (e) {
+      const c = String(e && e.code || ''); el('b').disabled = false;
+      say(/popup-blocked/.test(c) ? '瀏覽器阻擋了登入視窗，請允許彈出視窗後再試。' : /popup-closed|cancel/.test(c) ? '登入已取消，可以再試一次。' : '未能登入，請稍後再試。');
+    }
+  };
+})();
+</script>
+</body>
+</html>

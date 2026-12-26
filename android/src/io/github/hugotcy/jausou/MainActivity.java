@@ -27,7 +27,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** 以 WebView 顯示 app。所有檔案都在 assets 內，不會從網站載入；只有更新匯率時需要網絡。 */
+/** 以 WebView 顯示 app。所有檔案都在 assets 內，不會從網站載入；只有更新匯率、登入和同步時需要網絡。 */
 public class MainActivity extends Activity {
   // 和網站使用相同網址，但由 assets 提供檔案
   private static final String HOST = "hugotcy.github.io", ROOT = "/Jausou/";
@@ -37,11 +37,27 @@ public class MainActivity extends Activity {
   private ValueCallback<Uri[]> picking;
   private byte[] saving;
   private long gone;
+  private String login = ""; // 瀏覽器交回的登入結果（已加密），等待網頁取用
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+    if (state == null) keepLogin(getIntent());
     open(state);
+  }
+
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    if (keepLogin(i)) web.evaluateJavascript("window.jausouLogin&&jausouLogin()", null);
+  }
+
+  private boolean keepLogin(Intent i) {
+    Uri u = i == null ? null : i.getData();
+    if (u == null || !"jausou".equals(u.getScheme()) || !u.isHierarchical() || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+    String d = u.getQueryParameter("d");
+    if (d == null || d.length() > 20000) return false;
+    synchronized (this) { login = d; }
+    return true;
   }
 
   private void open(Bundle state) {
@@ -110,6 +126,20 @@ public class MainActivity extends Activity {
     /** 系統內置的觸感回饋，不需要震動權限，並跟隨手機的觸感設定 */
     @JavascriptInterface public void buzz(boolean strong) {
       runOnUiThread(() -> web.performHapticFeedback(strong ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK));
+    }
+
+    /** 用瀏覽器開啟登入頁 */
+    @JavascriptInterface public void browse(String url) {
+      if (!url.startsWith("https://" + HOST + ROOT)) return;
+      runOnUiThread(() -> {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)); }
+        catch (ActivityNotFoundException e) { Toast.makeText(MainActivity.this, "找不到瀏覽器，未能登入", Toast.LENGTH_LONG).show(); }
+      });
+    }
+
+    /** 取走登入結果；每個結果只可取一次 */
+    @JavascriptInterface public String takeLogin() {
+      synchronized (MainActivity.this) { String d = login; login = ""; return d; }
     }
 
     @JavascriptInterface public void copy(String text) {
