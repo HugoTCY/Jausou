@@ -14,21 +14,22 @@
 <style>
 :root { --navy:#19334c; --ink:#19334c; --paper:#f8f5ed; --card:#fffdf8; --fill:#ece6d9; --line:#ddd5c5; --ctl:#b0a693; --mute:#5b6670; --accent:#95572e; --copper:#b87346; --red:#a02a3a; --cream:#e9e3d5; --hedge:#6d8193; }
 /* 深藍用於頁首、頁尾、轉盤、主要按鈕和已選取的項目；次要按鈕只有淡底色，外框只用於輸入欄；古銅只用於印章、圖表和已選取的導覽，紅色只用於警示
-   文字層級：28 頁名、18 小標題、16 內文、14 標籤 */
+   文字層級：40／34 主要金額、22 頁名、16 小標題和輸入欄、15 內文、14 標籤；金額用中等粗細，粗體只用於標題和已選取的項目 */
 * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent; }
 html, body { height:100%; margin:0; background:var(--navy); overscroll-behavior:none; }
-body { color:var(--ink); font:16px/1.45 'Noto Sans HK','PingFang HK',sans-serif; }
+body { color:var(--ink); font:15px/1.45 'Noto Sans HK','PingFang HK',sans-serif; }
 [v-cloak] { display:none; }
 button, input, select { font:inherit; color:inherit; margin:0; }
+input, select { font-size:16px; }
 button { border:0; padding:0; background:none; cursor:pointer; touch-action:manipulation; }
 button:disabled { opacity:.45; cursor:default; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #c98a5e; outline-offset:2px; }
-h1 { margin:0; font-weight:700; font-size:28px; line-height:1.2; }
-h2 { margin:26px 0 8px; font-weight:700; font-size:18px; line-height:1.3; }
-.num { font-weight:700; font-variant-numeric:tabular-nums; }
+h1 { margin:0; font-weight:700; font-size:22px; line-height:1.2; }
+h2 { margin:26px 0 8px; font-weight:700; font-size:16px; line-height:1.3; }
+.num { font-weight:500; font-variant-numeric:tabular-nums; }
 .mute { color:var(--mute); font-size:14px; }
 header .seg { flex:1; margin:0; }
-.main-add { display:block; width:100%; min-height:54px; margin-bottom:18px; border-radius:8px; background:var(--navy); color:#fff; font-size:18px; font-weight:700; }
+.main-add { display:block; width:100%; min-height:50px; margin-bottom:18px; border-radius:8px; background:var(--navy); color:#fff; font-size:16px; font-weight:500; }
 .day { display:flex; justify-content:space-between; gap:12px; margin:18px 0 0; padding-bottom:6px; border-bottom:1px solid var(--line); color:var(--mute); font-size:14px; }
 .quick { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
 .quick button { min-height:44px; max-width:100%; padding:0 14px; border:1px solid transparent; background:var(--fill); border-radius:22px; overflow-wrap:anywhere; }
@@ -72,13 +73,13 @@ header .seg { flex:1; margin:0; }
 #app { position:relative; display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; padding-top:env(safe-area-inset-top); }
 .waves { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; stroke:#23425f; }
 header { position:relative; min-height:72px; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px max(20px, calc((100% - 560px) / 2)); color:#fff; }
-header b { font-weight:700; font-size:30px; line-height:44px; flex:none; }
+header b { font-weight:700; font-size:22px; line-height:44px; flex:none; }
 .pill { min-height:44px; padding:0 14px; background:var(--fill); border-radius:22px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 header .seg { background:#2b4763; flex:1 0 auto; } header .seg button { min-width:56px; white-space:nowrap; }
 main { position:relative; flex:1; overflow-y:auto; padding:16px max(20px, calc((100% - 560px) / 2)) 20px; background:var(--paper); -webkit-overflow-scrolling:touch; }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; color:var(--mute); }
 .head h1, .head h2 { flex:none; color:var(--ink); }
-.date { border:2px solid var(--accent); border-radius:6px; padding:3px 10px; color:var(--accent); font-weight:700; font-size:16px; line-height:1.3; transform:rotate(-4deg); }
+.date { border:2px solid var(--accent); border-radius:6px; padding:3px 10px; color:var(--accent); font-weight:700; font-size:14px; line-height:1.4; transform:rotate(-4deg); }
 /* 右上角：帳簿和設定合成一組 */
 .dock { display:flex; min-width:0; border-radius:22px; background:#2b4763; overflow:hidden; }
 .dock button { display:flex; align-items:center; justify-content:center; min-height:44px; }
@@ -99,7 +100,7 @@ h2 + .card { border-top:1px solid var(--line); }
 .card + .card { margin-top:18px; }
 .line { padding:12px 0; border-bottom:1px solid var(--line); }
 .note .line:last-child, .sheet .line:last-child { border-bottom:0; }
-.big { font-size:58px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; }
+.big { font-size:40px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; }
 .perbook { display:block; width:100%; min-height:44px; padding:8px 0; text-align:left; } .perbook .bar { display:block; }
 /* 趨勢圖：全部帳簿時，每條棒按帳簿分段 */
 .cols .plot .stack { display:flex; flex-direction:column-reverse; gap:2px; width:22px; border-radius:4px 4px 0 0; overflow:hidden; } .cols .plot .stack i { width:100%; min-height:2px; border-radius:0; }
@@ -128,7 +129,7 @@ header .seg button[aria-pressed=true] { background:var(--paper); box-shadow:none
 .cats button { flex:1 1 40px; min-width:max-content; padding:0 3px; height:44px; background:var(--fill); border-radius:8px; font-weight:500; }
 .amount { position:sticky; top:-16px; z-index:5; margin-top:-8px; display:flex; align-items:center; gap:10px; min-height:70px; padding:8px 0; background:var(--paper); border-bottom:2px solid var(--line); }
 .amount.on, .who.on, .item.on { border-color:var(--ink); }
-.amount .val { flex:1; text-align:left; font-size:42px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; min-height:50px; }
+.amount .val { flex:1; text-align:left; font-size:34px; line-height:1.15; letter-spacing:-.5px; overflow-wrap:anywhere; min-height:50px; }
 .amount .val small { display:block; font-size:14px; letter-spacing:0; color:var(--mute); }
 .cur { height:44px; padding:0 10px; border-radius:8px; background:var(--fill); font-weight:700; }
 .stamp { min-height:44px; padding:0 10px; border:3px double var(--accent); border-radius:8px; color:var(--accent); font-weight:700; transform:rotate(-4deg); }
@@ -137,7 +138,7 @@ header .seg button[aria-pressed=true] { background:var(--paper); box-shadow:none
 .tip .soft { flex:none; }
 .tip { align-items:center; display:flex; justify-content:space-between; gap:12px; margin:0 0 2px; padding:5px 0; min-height:55px; font-size:14px; color:var(--mute); }
 .tip { position:sticky; top:54px; z-index:4; background:var(--paper); border-bottom:1px solid var(--line); }
-.tip b { color:var(--ink); text-align:right; } .tip .gap { font-size:18px; text-align:left; } .tip .warn { color:var(--red); }
+.tip b { color:var(--ink); text-align:right; } .tip .gap { font-size:16px; text-align:left; } .tip .warn { color:var(--red); }
 .tick { display:inline-block; width:22px; height:22px; margin-right:10px; border-radius:6px; background:var(--navy); color:#fff; font-style:normal; font-size:14px; line-height:22px; text-align:center; vertical-align:1px; } .name[aria-pressed=false] .tick { background:var(--fill); }
 .about { display:grid; gap:8px; margin-top:10px; } .about .when { margin:0; } .about.tight { grid-template-columns:minmax(0,1fr) 142px; } .about.tight .when { display:block; }
 .who { scroll-margin:120px 0 8px; display:flex; align-items:center; gap:8px; min-height:46px; border-bottom:1px solid var(--line); }
@@ -157,15 +158,15 @@ header .seg button[aria-pressed=true] { background:var(--paper); box-shadow:none
 .slim::after { content:''; position:absolute; inset:-8px; }
 .warn { color:var(--red); }
 .pad { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px max(20px, calc((100% - 560px) / 2)); background:var(--paper); border-top:1px solid var(--line); }
-.pad button { height:42px; height:clamp(34px,4.9dvh,44px); border:1px solid var(--line); border-radius:8px; background:var(--card); font-size:19px; }
+.pad button { height:42px; height:clamp(34px,4.9dvh,44px); border:1px solid var(--line); border-radius:8px; background:var(--card); font-size:18px; }
 .pad .fn { background:var(--fill); }
-.pad .go { background:var(--navy); border-color:var(--navy); color:#fff; font-size:18px; }
+.pad .go { background:var(--navy); border-color:var(--navy); color:#fff; font-size:16px; }
 /* 帳簿：正在使用的一本攤開，其餘合上放在書架 */
 .spread { --c:#24496b; position:relative; display:grid; grid-template-columns:1fr 1fr; padding:7px; border-radius:9px; background:var(--c); box-shadow:0 8px 16px -8px rgba(25,51,76,.5); perspective:1100px; margin:4px 0 30px; }
 .spread::after { content:''; position:absolute; top:-5px; right:26px; width:16px; height:50px; background:var(--copper); clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%); }
 .leaf { display:flex; flex-direction:column; align-items:flex-start; min-width:0; min-height:214px; padding:16px 14px 14px; text-align:left; background:var(--card); border-radius:4px 0 0 4px; box-shadow:inset -20px 0 18px -16px rgba(25,51,76,.32), inset 3px 0 0 #efe8d9, inset 4px 0 0 var(--line); }
 .leaf + .leaf { border-radius:0 4px 4px 0; box-shadow:inset 20px 0 18px -16px rgba(25,51,76,.32), inset -3px 0 0 #efe8d9, inset -4px 0 0 var(--line); }
-.leaf .name { font-size:20px; font-weight:700; line-height:1.3; margin:8px 0 4px; } .leaf .foot { margin-top:auto; padding-top:10px; }
+.leaf .name { font-size:18px; font-weight:700; line-height:1.3; margin:8px 0 4px; } .leaf .foot { margin-top:auto; padding-top:10px; }
 .flap { position:absolute; top:0; bottom:0; left:50%; width:50%; border-radius:0 9px 9px 0; background:var(--c); transform-origin:left; backface-visibility:hidden; pointer-events:none; animation:flap .6s ease-in forwards; z-index:1; }
 @keyframes flap { to { transform:rotateY(-180deg); visibility:hidden; } }
 .shelf { display:grid; grid-template-columns:1fr 1fr; gap:26px 18px; margin:14px 0 26px; }
@@ -174,7 +175,7 @@ header .seg button[aria-pressed=true] { background:var(--paper); box-shadow:none
 .shelf > :last-child:nth-child(odd)::after { right:calc(-100% - 27px); }
 .cover { --c:#24496b; display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0; aspect-ratio:4/5; padding:14px 14px 10px 26px; text-align:left; color:#fff; border-radius:4px 9px 9px 4px;
   background:linear-gradient(90deg,rgba(0,0,0,.28) 0 11px,rgba(255,255,255,.2) 11px 12px,transparent 12px 15px,rgba(0,0,0,.14) 15px 16px,transparent 16px) var(--c); box-shadow:inset -4px 0 0 rgba(255,255,255,.12), 3px 0 0 -1px #efe8d9, 4px 0 0 -1px var(--ctl); }
-.cover .plate { width:100%; margin-top:10px; padding:7px 9px; border-radius:3px; background:var(--card); color:var(--ink); font-size:17px; font-weight:700; line-height:1.3; }
+.cover .plate { width:100%; margin-top:10px; padding:7px 9px; border-radius:3px; background:var(--card); color:var(--ink); font-size:15px; font-weight:700; line-height:1.3; }
 .cover .foot { margin-top:auto; padding:8px 24px 0 0; font-size:14px; line-height:1.4; }
 @media (max-width:359px) { .cover { padding-left:22px; } .cover .foot { font-size:13px; } }
 .shelf .cog { position:absolute; right:3px; bottom:3px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:#fff; }
@@ -186,25 +187,25 @@ header .seg button[aria-pressed=true] { background:var(--paper); box-shadow:none
 footer { position:relative; height:calc(78px + env(safe-area-inset-bottom)); flex:none; display:grid; grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr); gap:10px; padding:8px max(12px, calc((100% - 480px) / 2)) 0; align-items:start; }
 footer > :not(.handle) { height:62px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.35; color:var(--cream); }
 footer button:not(.handle) { font-weight:700; color:#fff; }
-.handle { width:62px; height:62px; border-radius:50%; background:var(--paper); color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; line-height:17px; font-weight:700; touch-action:none; box-shadow:inset 0 0 0 2px var(--paper), inset 0 0 0 3.5px var(--copper); }
+.handle { width:62px; height:62px; border-radius:50%; background:var(--paper); color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; line-height:17px; font-weight:700; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; box-shadow:inset 0 0 0 2px var(--paper), inset 0 0 0 3.5px var(--copper); }
 svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 .shade { position:absolute; inset:0; z-index:20; width:100%; background:linear-gradient(rgba(13,29,45,.8) 40%,rgba(13,29,45,.98) 74%); cursor:default; }
 .wheel { position:absolute; z-index:21; left:50%; bottom:env(safe-area-inset-bottom); width:390px; height:252px; margin-left:-195px; transform-origin:50% 100%; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; }
 .wheel .slot { position:absolute; left:156px; top:35px; width:78px; height:78px; border-radius:50%; background:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:15px; line-height:18px; font-weight:700; touch-action:none; transition:transform .32s cubic-bezier(.2,.8,.3,1.1), opacity .2s; }
-.wheel.drag .slot { transition:none; }
+.wheel.drag .slot { transition:none; } .wheel.hold .slot { transition:transform .16s ease-out; }
 .wheel .slot.on { background:var(--accent); color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.7); }
 .wheel .close { position:absolute; left:169px; top:186px; width:52px; height:52px; border-radius:50%; border:1px solid var(--hedge); color:#fff; display:grid; place-items:center; }
 .welcome { position:absolute; inset:0; z-index:25; overflow-y:auto; padding:calc(56px + env(safe-area-inset-top)) 24px 32px; background:var(--paper); }
-.welcome h1 { font-size:34px; }
+.welcome h1 { font-size:26px; }
 .welcome label, .welcome .lab { display:block; margin:26px 0 8px; font-weight:700; }
 .back { position:absolute; inset:0; z-index:30; background:rgba(13,29,45,.72); display:flex; align-items:flex-end; }
 .sheet { width:100%; max-height:88%; overflow-y:auto; background:var(--card); border-radius:14px 14px 0 0; padding:18px 20px calc(20px + env(safe-area-inset-bottom)); }
-.sheet h3 { margin:0; font-weight:700; font-size:23px; line-height:1.3; overflow-wrap:anywhere; }
+.sheet h3 { margin:0; font-weight:700; font-size:18px; line-height:1.3; overflow-wrap:anywhere; }
 .sheet label, .sheet .lab { display:block; margin:16px 0 6px; font-weight:700; }
 .toast { position:absolute; z-index:40; left:20px; right:20px; bottom:calc(98px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:4px 16px; border-radius:8px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.35); font-weight:700; }
 .toast.low { bottom:calc(14px + env(safe-area-inset-bottom)); }
 .toast button { flex:none; min-height:44px; padding:0 8px; color:var(--accent); font-weight:700; }
-@media (max-width:360px) { .amount { gap:6px; } .amount .val { font-size:28px; } .stamp { padding:0 6px; } .stamp select { max-width:64px; } }
+@media (max-width:360px) { .amount { gap:6px; } .amount .val { font-size:26px; } .stamp { padding:0 6px; } .stamp select { max-width:64px; } }
 @media (prefers-reduced-motion:reduce) { .wheel .slot { transition:none; } }
 /* 闊螢幕：左邊是摘要或表格，右邊是名單或內容。窄螢幕時這三層不影響版面 */
 .wide, .side, .body { display:contents; }
@@ -275,9 +276,9 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="day"><span>{{ g.label }}</span><span v-if="led.me || all">我的支出 <span class="num">{{ hkd(g.sum) }}</span></span></div>
         <div class="card">
           <button v-for="r in g.list" :key="r.id" class="row line rec" :data-c="[...r.cat][0]" @click="sheet = r.kind ? {kind:'income', m: r} : {kind:'record', r}">
-            <template v-if="r.kind"><span class="break"><span style="font-weight:500">{{ r.note || r.cat }}</span><br><span class="mute">收入　{{ r.cat }}</span></span><span class="num" style="font-size:18px">+{{ money(r.total, r.cur) }}</span></template>
+            <template v-if="r.kind"><span class="break"><span style="font-weight:500">{{ r.note || r.cat }}</span><br><span class="mute">收入　{{ r.cat }}</span></span><span class="num" style="font-size:16px">+{{ money(r.total, r.cur) }}</span></template>
             <template v-else><span class="break"><span style="font-weight:500">{{ r.note || r.cat }}</span><br><span class="mute">{{ all ? homes.get(r.id).name + '　' : '' }}{{ r.type === 'split' ? '分帳　' + you(r.payer, homes.get(r.id)) + (r.refund ? '收回，' : '支付，') + Object.values(r.splits).filter(v => v).length + ' 人分' : '個人　' + r.cat }}</span></span>
-            <span class="num" style="font-size:18px;text-align:right">{{ money(r.total, r.cur) }}<br v-if="r.type === 'split' && homes.get(r.id).me"><span v-if="r.type === 'split' && homes.get(r.id).me" class="mute" style="font-weight:400">我的份額 {{ hkd(mine(r)) }}</span></span></template>
+            <span class="num" style="font-size:16px;text-align:right">{{ money(r.total, r.cur) }}<br v-if="r.type === 'split' && homes.get(r.id).me"><span v-if="r.type === 'split' && homes.get(r.id).me" class="mute" style="font-weight:400">我的份額 {{ hkd(mine(r)) }}</span></span></template>
           </button>
         </div>
       </section>
@@ -343,7 +344,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-if="!side">
       <div class="card">
         <div v-for="t in transfers" :key="t.from + '>' + t.to" class="row line">
-          <span class="grow break" style="font-weight:500">{{ you(t.from) }} <span class="mute">還給</span> {{ you(t.to) }}</span><span class="num" style="font-size:18px">{{ money(t.amt, sCur) }}</span>
+          <span class="grow break" style="font-weight:500">{{ you(t.from) }} <span class="mute">還給</span> {{ you(t.to) }}</span><span class="num" style="font-size:16px">{{ money(t.amt, sCur) }}</span>
           <button class="stamp" style="border-width:2px;border-style:solid;border-radius:22px" @click="openPay(t, null)">記錄還款</button>
         </div>
         <p v-if="!transfers.length">此帳簿沒有未清款項。</p>
@@ -358,9 +359,9 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="row line"><b>全體分帳總額</b><b class="num">{{ money(groupTotal, sCur) }}</b></div></div></template>
       </template>
       <template v-else>
-        <div v-if="friends.length" class="gridtwo" style="margin:4px 0 16px"><div><div class="mute">朋友欠你</div><div class="num" style="font-size:26px">{{ hkd(friendSum(1)) }}</div></div><div><div class="mute">你欠朋友</div><div class="num" style="font-size:26px">{{ hkd(friendSum(-1)) }}</div></div></div>
+        <div v-if="friends.length" class="gridtwo" style="margin:4px 0 16px"><div><div class="mute">朋友欠你</div><div class="num" style="font-size:18px">{{ hkd(friendSum(1)) }}</div></div><div><div class="mute">你欠朋友</div><div class="num" style="font-size:18px">{{ hkd(friendSum(-1)) }}</div></div></div>
         <div class="card" :style="friends.length ? 'border-top:1px solid var(--line)' : ''">
-          <button v-for="x in friends" :key="x.name" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'friend', n: x.name, more: false}"><span class="break"><span style="font-weight:500">{{ x.name }}</span><br><span class="mute">{{ x.list.length ? x.list.length + ' 項往來，最近 ' + dayText(x.list[0].at) : '未有往來' }}</span></span><span style="text-align:right;flex:none"><span class="mute">{{ x.net > .05 ? '欠你' : x.net < -.05 ? '你欠' : x.open.length ? '有未清款項' : x.list.length ? '已結清' : '' }}</span><template v-if="Math.abs(x.net) > .05"><br><span class="num" style="font-size:18px">{{ hkd(Math.abs(x.net)) }}</span></template></span></button>
+          <button v-for="x in friends" :key="x.name" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'friend', n: x.name, more: false}"><span class="break"><span style="font-weight:500">{{ x.name }}</span><br><span class="mute">{{ x.list.length ? x.list.length + ' 項往來，最近 ' + dayText(x.list[0].at) : '未有往來' }}</span></span><span style="text-align:right;flex:none"><span class="mute">{{ x.net > .05 ? '欠你' : x.net < -.05 ? '你欠' : x.open.length ? '有未清款項' : x.list.length ? '已結清' : '' }}</span><template v-if="Math.abs(x.net) > .05"><br><span class="num" style="font-size:16px">{{ hkd(Math.abs(x.net)) }}</span></template></span></button>
           <p v-if="!friends.length">加入朋友後，分帳時可以直接點選。所有帳簿的成員亦會自動列在這裏。</p>
         </div>
         <form class="row" style="margin-top:14px" @submit.prevent="addFriend"><input class="field grow" v-model="newName" maxlength="12" placeholder="朋友姓名" aria-label="朋友姓名"><button class="soft" style="flex:none">加入朋友</button></form>
@@ -373,7 +374,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="wide"><div class="side">
       <div class="head"><h1>統計</h1><span class="row" style="gap:4px"><button class="pill" :aria-label="db.startDay === 1 ? '上一個月' : '上一期'" @click="month = shiftMonth(month, -1)">‹</button><span style="min-width:96px;text-align:center">{{ monthText(month) }}</span><button class="pill" :aria-label="db.startDay === 1 ? '下一個月' : '下一期'" :disabled="month >= thisMonth" @click="month = shiftMonth(month, 1)">›</button></span></div>
       <div v-if="db.ledgers.length > 1" class="seg" role="group" aria-label="顯示範圍"><button :aria-pressed="!db.allBooks" @click="db.allBooks = false">目前帳簿</button><button :aria-pressed="db.allBooks" @click="db.allBooks = true">全部帳簿</button></div>
-      <div class="panel"><div class="mute">我的支出</div><div class="num" style="font-size:40px;line-height:1.2">{{ hkd(viewSum(month)) }}</div>
+      <div class="panel"><div class="mute">我的支出</div><div class="num" style="font-size:34px;line-height:1.2">{{ hkd(viewSum(month)) }}</div>
         <div v-if="db.money && whole"><div class="row"><span>收入</span><span class="num">{{ hkd(incomeIn(month)) }}</span></div><div class="row"><b>淨結餘</b><b class="num" :class="{warn: incomeIn(month) < viewSum(month)}">{{ hkd(incomeIn(month) - viewSum(month)) }}</b></div></div>
         <p v-else-if="db.money" class="mute" style="margin:4px 0">收入由所有帳簿共用，選「全部帳簿」可查看淨結餘。</p>
         <template v-if="!all && budgetAt(led, month).total"><div class="track"><i :style="{width: (availIn(month) > 0 ? Math.max(0, Math.min(100, monthSum(month) / availIn(month) * 100)) : 100) + '%'}"></i></div>
@@ -428,14 +429,14 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <template v-if="db.money">
         <div class="head"><h1>資產</h1><button class="pill" style="height:auto;padding:4px 14px;text-align:right;font-weight:400;line-height:1.3" @click="sheet = {kind:'net'}">淨資產<br><b class="num">{{ hkd(net.total) }}</b></button></div>
         <div class="card">
-          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)].filter(w => !w.card)" :key="w.id" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="break"><span style="font-weight:500">{{ w.name }}</span><br><span class="mute">{{ w.kind }}{{ w.hidden ? '　已封存' : '' }}<span v-if="reserved(w)" :class="{warn: reserved(w) > balance(w)}"><br>已預留 {{ money(reserved(w), w.cur) }}，可用 {{ money(balance(w) - reserved(w), w.cur) }}</span></span></span><span class="num" style="font-size:18px" :class="{warn: balance(w) < 0}">{{ money(balance(w), w.cur) }}</span></button>
+          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)].filter(w => !w.card)" :key="w.id" class="row line" style="width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="break"><span style="font-weight:500">{{ w.name }}</span><br><span class="mute">{{ w.kind }}{{ w.hidden ? '　已封存' : '' }}<span v-if="reserved(w)" :class="{warn: reserved(w) > balance(w)}"><br>已預留 {{ money(reserved(w), w.cur) }}，可用 {{ money(balance(w) - reserved(w), w.cur) }}</span></span></span><span class="num" style="font-size:16px" :class="{warn: balance(w) < 0}">{{ money(balance(w), w.cur) }}</span></button>
           <p v-if="!db.wallets.some(w => !w.card)">加入現金、銀行或八達通，之後每筆支出都會自動更新結餘。</p>
           <button class="add" @click="openWallet(null)">新增錢包</button>
         </div>
         <button v-if="openWallets.length > 1" class="pill" style="width:100%;margin-top:12px" @click="openXfer(null)">錢包轉帳</button>
         <h2>信用卡</h2>
         <div class="card">
-          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)].filter(w => w.card)" :key="w.id" class="line" style="display:block;width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="row"><span class="break" style="font-weight:500">{{ w.name }}<span v-if="w.hidden" class="mute">　已封存</span></span><span class="num" style="font-size:18px">{{ owes(w) }}</span></span>
+          <button v-for="w in [...openWallets, ...db.wallets.filter(w => w.hidden)].filter(w => w.card)" :key="w.id" class="line" style="display:block;width:100%;text-align:left" @click="sheet = {kind:'wallet', id: w.id, more: false}"><span class="row"><span class="break" style="font-weight:500">{{ w.name }}<span v-if="w.hidden" class="mute">　已封存</span></span><span class="num" style="font-size:16px">{{ owes(w) }}</span></span>
             <span class="row mute"><span>{{ cards[w.id].billed ? '已出帳未還 ' + money(cards[w.id].billed, w.cur) : '沒有未還帳單' }}</span><span v-if="cards[w.id].due" :class="{warn: dateKey(cards[w.id].due) < dateKey(now)}">{{ dateKey(cards[w.id].due) < dateKey(now) ? '已過還款日' : dayText(cards[w.id].due.getTime()) + (dateKey(cards[w.id].due) === dateKey(now) ? '還款' : '前還款') }}</span></span></button>
           <p v-if="!db.wallets.some(w => w.card)">簽帳當日計入支出，還卡數不會重複計算。</p>
           <button class="add" @click="openCard">新增信用卡</button>
@@ -467,7 +468,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       <div class="head"><h1>帳簿</h1><span>點選書架上的帳簿以切換</span></div>
       <div class="book spread" :key="led.id" :style="{'--c': dyeOf(led)}">
         <button class="leaf pick" aria-pressed="true" @click="switchBook(led)"><svg class="ic" :style="{color: dyeOf(led)}" width="28" height="28" viewBox="0 0 24 24"><path :d="markOf(led)"></path></svg><span class="name break">{{ led.name }}</span><span class="mute break">{{ led.members.map(n => tag(n)).join('、') }}</span><span class="foot" style="color:var(--accent);font-weight:700">翻閱紀錄 ›</span></button>
-        <div class="leaf"><span class="mute">{{ W }}支出</span><span class="num break" style="font-size:24px;line-height:1.3">{{ hkd(monthSum(thisMonth)) }}</span><span class="mute" style="margin-top:6px">{{ budgetAt(led, thisMonth).total ? '預算 ' + hkd(avail) : '未設定預算' }}</span><span class="mute">共 {{ led.records.length }} 項紀錄</span>
+        <div class="leaf"><span class="mute">{{ W }}支出</span><span class="num break" style="font-size:20px;line-height:1.3">{{ hkd(monthSum(thisMonth)) }}</span><span class="mute" style="margin-top:6px">{{ budgetAt(led, thisMonth).total ? '預算 ' + hkd(avail) : '未設定預算' }}</span><span class="mute">共 {{ led.records.length }} 項紀錄</span>
           <span class="foot" style="width:100%"><button class="soft" style="width:100%" :aria-label="led.name + '設定'" @click="openBook(led)">設定</button></span></div>
         <i class="flap"></i>
       </div>
@@ -525,15 +526,15 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
 
   <footer :inert="covered">
     <button v-if="tab === 1" :aria-expanded="!padShut" @click="togglePad">{{ padShut ? '展開' : '收起' }}計數機</button><span v-else aria-hidden="true">功能選單</span>
-    <button class="handle" ref="handle" :aria-label="'打開功能轉盤，目前是' + tabs[tab].name" @click="openWheel" @pointerdown="hy = $event.clientY" @pointermove="pullUp" @pointerup="hy = null" @pointercancel="hy = null">
+    <button class="handle" ref="handle" :aria-label="'打開功能轉盤，目前是' + tabs[tab].name" @click="tapHandle" @pointerdown="holdDown">
       <svg class="ic" width="26" height="26" viewBox="0 0 24 24"><path :d="tabs[tab].icon"></path></svg>{{ tabs[tab].name }}</button>
-    <span aria-hidden="true">點按或<br>向上拖</span>
+    <span aria-hidden="true">點按，或拖到<br>選項後放開</span>
   </footer>
 
   <!-- 轉盤 -->
   <template v-if="wheel">
     <button class="shade" aria-label="收起轉盤" tabindex="-1" @click="closeWheel"></button>
-    <div class="wheel" ref="wheel" role="group" aria-label="功能轉盤" :class="{drag: dragging}" :style="{transform: 'scale(' + scale + ')'}" @pointerdown="wDown" @pointermove="wMove" @pointerup="wUp" @pointercancel="wUp" @keydown="wKey">
+    <div class="wheel" ref="wheel" role="group" aria-label="功能轉盤" :class="{drag: dragging, hold}" :style="{transform: 'scale(' + scale + ')'}" @pointerdown="wDown" @pointermove="wMove" @pointerup="wUp" @pointercancel="wUp" @keydown="wKey">
       <button v-for="s in slots" :key="s.name" class="slot" :class="{on: s.near}" :style="s.style" :aria-current="s.i === tab ? 'page' : null" :data-i="s.i" @click="pick(s.i)">
         <svg class="ic" width="27" height="27" viewBox="0 0 24 24"><path :d="s.icon"></path></svg>{{ s.name }}</button>
       <button class="close" aria-label="收起轉盤" @click="closeWheel"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
@@ -558,7 +559,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
   <div v-if="sheet" class="back" @click.self="sheet = null">
     <div class="sheet" role="dialog" aria-modal="true" ref="sheet" tabindex="-1">
       <template v-if="sheet.kind === 'record'">
-        <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:22px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
+        <div class="row"><h3>{{ sheet.r.note || sheet.r.cat }}</h3><b class="num" style="font-size:18px">{{ money(sheet.r.total, sheet.r.cur) }}</b></div>
         <p class="mute">{{ dayText(sheet.r.at) }}　{{ sheet.r.cat }}<template v-if="sheet.r.type === 'split'">　{{ you(sheet.r.payer, homes.get(sheet.r.id)) }}支付</template><template v-if="sheet.r.cur !== 'HKD'"><br>{{ sheet.r.manual ? '手動匯率' : '匯率' }}：1 {{ sheet.r.cur }} = {{ sheet.r.rate }} HKD，約 {{ hkd(sheet.r.total * sheet.r.rate) }}</template><template v-if="sheet.r.w && walletBy(sheet.r.w)"><br>錢包：{{ walletBy(sheet.r.w).name }}<template v-if="sheet.r.paid !== undefined">，實際 {{ money(sheet.r.paid, walletBy(sheet.r.w).cur) }}</template></template></p>
         <template v-if="sheet.r.type === 'split'"><div v-for="(v, n) in sheet.r.splits" :key="n"><div v-if="v" class="row line"><span>{{ tag(n, homes.get(sheet.r.id)) }}</span><span class="num">{{ money(v, sheet.r.cur) }}</span></div></div></template>
         <div v-if="cardRec(sheet.r)" class="line" style="border-top:1px solid var(--line)"><template v-if="planOf(sheet.r)"><b>分 {{ planOf(sheet.r).n }} 期，每期 {{ money(planOf(sheet.r).each, planOf(sheet.r).cur) }}</b><br>{{ sheet.r.plan.early ? '已提前清還' : '已出帳 ' + planOf(sheet.r).done + ' 期，未出帳本金 ' + money(planOf(sheet.r).left, planOf(sheet.r).cur) }}</template><template v-else>計入{{ stmtName(sheet.r) }}</template>
@@ -571,7 +572,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <div class="chips" style="margin-top:14px"><button v-for="c in CODES" :key="c" class="num" :aria-pressed="f.cur === c" @click="setCur(c)">{{ c }}</button></div>
         <template v-if="f.cur !== 'HKD'"><div class="lab">匯率</div>
           <div class="chips"><button :aria-pressed="!f.manual" @click="f.manual = false">{{ f.oldRate ? '原有匯率' : '自動' }}</button><button :aria-pressed="f.manual" @click="f.manual = true; f.rate = f.rate || String(rate)">手動</button></div>
-          <label for="rate">1 {{ f.cur }} 兌 HKD</label><input v-if="f.manual" id="rate" class="field num" inputmode="decimal" v-model.trim="f.rate"><div v-else id="rate" class="num" style="font-size:20px">{{ rate }}</div>
+          <label for="rate">1 {{ f.cur }} 兌 HKD</label><input v-if="f.manual" id="rate" class="field num" inputmode="decimal" v-model.trim="f.rate"><div v-else id="rate" class="num" style="font-size:18px">{{ rate }}</div>
           <button v-if="f.oldRate && !f.manual" class="soft" style="margin-top:10px" @click="f.oldRate = 0">改用最新匯率 {{ rateOf(f.cur) }}</button>
           <p class="mute">{{ f.oldRate && !f.manual ? '沿用記帳時的匯率。' : db.ratesAt ? '匯率更新於 ' + dayText(db.ratesAt) : '未能取得最新匯率，現正使用後備匯率。' }}</p></template>
         <button class="cta" style="width:100%;margin-top:16px" @click="sheet = null">完成</button>
@@ -606,7 +607,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </template>
 
       <template v-else-if="sheet.kind === 'income'">
-        <div class="row"><h3>{{ sheet.m.note || sheet.m.cat }}</h3><b class="num" style="font-size:22px">+{{ money(sheet.m.total, sheet.m.cur) }}</b></div>
+        <div class="row"><h3>{{ sheet.m.note || sheet.m.cat }}</h3><b class="num" style="font-size:18px">+{{ money(sheet.m.total, sheet.m.cur) }}</b></div>
         <p class="mute">{{ dayText(sheet.m.at) }}　收入　{{ sheet.m.cat }}<template v-if="sheet.m.w && walletBy(sheet.m.w)"><br>存入：{{ walletBy(sheet.m.w).name }}<template v-if="sheet.m.paid !== undefined">，實際 {{ money(sheet.m.paid, walletBy(sheet.m.w).cur) }}</template></template></p>
         <div class="gridtwo"><button class="soft warn" @click="dropMove(sheet.m)">刪除收入</button><button class="cta" @click="editIncome(sheet.m)">修改</button><button class="add" style="grid-column:1/-1" @click="sheet = null">關閉</button></div>
       </template>
@@ -636,7 +637,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </form>
 
       <template v-else-if="sheet.kind === 'wallet' && walletBy(sheet.id)">
-        <div class="row"><h3>{{ walletBy(sheet.id).name }}</h3><b class="num" style="font-size:22px">{{ walletBy(sheet.id).card ? owes(walletBy(sheet.id)) : money(balance(walletBy(sheet.id)), walletBy(sheet.id).cur) }}</b></div>
+        <div class="row"><h3>{{ walletBy(sheet.id).name }}</h3><b class="num" style="font-size:18px">{{ walletBy(sheet.id).card ? owes(walletBy(sheet.id)) : money(balance(walletBy(sheet.id)), walletBy(sheet.id).cur) }}</b></div>
         <template v-if="cards[sheet.id]"><template v-for="c in [cards[sheet.id]]" :key="sheet.id">
           <div class="row line" style="margin-top:8px"><span>已出帳未還<br v-if="c.due"><span v-if="c.due" class="mute" :class="{warn: dateKey(c.due) < dateKey(now)}">{{ dayText(c.due.getTime()) }}{{ dateKey(c.due) < dateKey(now) ? '已到期' : dateKey(c.due) === dateKey(now) ? '還款' : '前還款' }}</span></span><b class="num">{{ money(c.billed, walletBy(sheet.id).cur) }}</b></div>
           <div class="row line"><span>未出帳<br><span class="mute">{{ dayText(c.close.getTime()) }}截數</span></span><b class="num">{{ money(c.unbilled, walletBy(sheet.id).cur) }}</b></div>
@@ -677,7 +678,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </form>
 
       <template v-else-if="sheet.kind === 'friend'"><template v-for="x in friends.filter(x => x.name === sheet.n)" :key="x.name">
-        <div class="row"><h3>{{ x.name }}</h3><span style="text-align:right">{{ x.net > .05 ? '欠你' : x.net < -.05 ? '你欠' : x.open.length ? '有未清款項' : x.list.length ? '已結清' : '未有往來' }}<template v-if="Math.abs(x.net) > .05"> <b class="num" style="font-size:20px">{{ hkd(Math.abs(x.net)) }}</b></template></span></div>
+        <div class="row"><h3>{{ x.name }}</h3><span style="text-align:right">{{ x.net > .05 ? '欠你' : x.net < -.05 ? '你欠' : x.open.length ? '有未清款項' : x.list.length ? '已結清' : '未有往來' }}<template v-if="Math.abs(x.net) > .05"> <b class="num" style="font-size:18px">{{ hkd(Math.abs(x.net)) }}</b></template></span></div>
         <template v-if="x.open.length"><div class="lab">未清款項</div>
           <div v-for="o in x.open" :key="o.id" class="row line"><span class="break">{{ o.v > 0 ? x.name + ' 還給你' : '你還給 ' + x.name }}<br><span class="mute">{{ o.l ? o.l.name : '借貸' }}</span></span><span class="num">{{ money(Math.abs(o.v), o.cur) }}</span><button class="soft" style="flex:none" @click="o.l ? payFriend(o) : openFlow({ref: {kind:'loan', x: o.loan}})">記錄還款</button></div>
           <p class="mute" style="margin:8px 0 0">分帳款項按各帳簿的結算方法計算。多人帳簿會減少轉帳次數，所以未必等於下列紀錄的總和。</p></template>
@@ -735,7 +736,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
       </template></template>
 
       <template v-else-if="sheet.kind === 'net'">
-        <div class="row"><h3>淨資產</h3><b class="num" style="font-size:22px">{{ hkd(net.total) }}</b></div><p class="mute" style="margin:4px 0">以 HKD 計，按現時匯率換算。</p>
+        <div class="row"><h3>淨資產</h3><b class="num" style="font-size:18px">{{ hkd(net.total) }}</b></div><p class="mute" style="margin:4px 0">以 HKD 計，按現時匯率換算。</p>
         <div v-for="x in [['錢包', net.cash], ['信用卡', net.card], ['借貸', net.loan], ['未清分帳', net.split], ['其他資產', net.own], ['其他負債', -net.debt]].filter(x => x[1])" :key="x[0]" class="row line"><span>{{ x[0] }}</span><span class="num">{{ hkd(x[1]) }}</span></div>
         <template v-if="netPast.length > 1"><div class="lab">每{{ db.startDay === 1 ? '月' : '期' }}變化</div><div v-for="(x, i) in netPast" :key="x.p" class="row line"><span>{{ monthText(x.p) }}<br><span class="mute">{{ i ? '完結時' : '現時' }}</span></span><span style="text-align:right"><span class="num">{{ hkd(x.v) }}</span><br v-if="netPast[i + 1]"><span v-if="netPast[i + 1]" class="mute">{{ x.v >= netPast[i + 1].v ? '增加 ' : '減少 ' }}{{ hkd(Math.abs(x.v - netPast[i + 1].v)) }}</span></span></div><p class="mute" style="margin:4px 0">中途新增的錢包和資產，由加入當日起計算。</p></template>
         <div class="lab">其他資產和負債</div>
@@ -858,6 +859,8 @@ const SIGN = { HKD: '$', JPY: '¥', KRW: '₩', TWD: 'NT$' };
 const EPS = { HKD: 0.05, JPY: 0.5, KRW: 0.5, TWD: 0.5 };           // 低於此數視為已結清
 const CATS = ['飲食', '交通', '購物', '家居', '娛樂', '其他'];
 // 有滑鼠的裝置通常有鍵盤，可以直接輸入，所以預設收起計數機
+// 輕微震動：Android 版用系統的觸感回饋，瀏覽器用網頁震動；不支援的裝置（例如 iPhone）會略過
+const buzz = strong => { try { if (window.JausouApp) window.JausouApp.buzz(!!strong); else if (navigator.vibrate) navigator.vibrate(strong ? 18 : 10); } catch (e) { /* 不影響操作 */ } };
 const TYPES = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const padPref = () => { let v; try { v = localStorage.getItem('js_pad'); } catch (e) { /* 使用預設 */ } return v ? v === 'shut' : TYPES; };
 const TABS = [
@@ -1204,7 +1207,7 @@ else Vue.createApp({
     db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || [];
     db.ledgers.forEach((l, i) => { if (pick6(l.dye) === undefined) l.dye = i % 6; });
     const known = db.ledgers.find(l => l.me && l.me !== '我');
-    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hy: null, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
+    return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
   },
   created() {
     this.raw = localStorage.getItem(STORE);
@@ -1525,6 +1528,11 @@ else Vue.createApp({
 
     // ---- 轉盤 ----
     slots() {
+      // 按住拖動時，六個選項同時展開，位置固定
+      if (this.hold) return this.tabs.slice(0, 6).map((t, i) => {
+        const th = (i - 2.5) * 32 * Math.PI / 180, on = i === this.aim;
+        return { ...t, i, near: on, style: { transform: `translate(${Math.sin(th) * 152}px,${(1 - Math.cos(th)) * 152}px) scale(${on ? 1.18 : 1})`, zIndex: on ? 12 : 10 } };
+      });
       return this.tabs.slice(0, 6).map((t, i) => {
         let o = ((i - this.pos) % 6 + 6) % 6; if (o > 3) o -= 6;
         const a = Math.abs(o), c = Math.max(0, 1 - a), th = o * 40 * Math.PI / 180;
@@ -2241,24 +2249,49 @@ else Vue.createApp({
     // 設定頁不在轉盤上，轉盤停留在之前的一格
     slotNow() { return this.tab < 6 ? this.tab : (Math.round(this.pos) % 6 + 6) % 6; },
     toggleSet() { if (this.tab === 6) this.go(this.back); else { this.back = this.tab; this.show(6); } },
-    openWheel() { this.hy = null; this.toast = null; this.wheel = true; this.$nextTick(() => this.focusSlot()); },
+    openWheel() { this.toast = null; this.wheel = true; this.$nextTick(() => this.focusSlot()); },
     closeWheel() { this.wheel = false; this.$nextTick(() => this.$refs.handle.focus({ preventScroll: true })); },
     focusSlot() { const b = this.$refs.wheel && this.$refs.wheel.querySelector('[data-i="' + this.slotNow() + '"]'); if (b) b.focus({ preventScroll: true }); },
-    pullUp(e) { if (this.hy !== null && this.hy - e.clientY > 12) this.openWheel(); },
-    pick(i) { if (this.moved) return; this.go(i); clearTimeout(this.ct); this.ct = setTimeout(this.closeWheel, 260); },
+    tapHandle() { if (this.pulled) { this.pulled = false; return; } if (!this.wheel) this.openWheel(); },
+    // 按住圓形按鈕，拖向選項後放開即可前往；拖回中央放開便取消。監聽放在 window，轉盤展開後仍可跟隨手指
+    holdDown(e) {
+      if (this.wheel || e.button || !e.isPrimary) return;
+      const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, box = e.currentTarget.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+      let far = false; this.pulled = false; buzz(1);
+      const move = v => {
+        if (v.pointerId !== id) return;
+        if (!this.hold) { if (Math.hypot(v.clientX - x0, v.clientY - y0) < 12) return; this.hold = true; this.pulled = true; this.aim = -1; this.openWheel(); }
+        const dx = v.clientX - cx, dy = cy - v.clientY, deg = Math.atan2(dx, dy) * 180 / Math.PI;
+        const was = this.aim;
+        this.aim = Math.hypot(dx, dy) < 62 * this.scale || Math.abs(deg) > 105 ? -1 : Math.max(0, Math.min(5, Math.round(deg / 32 + 2.5)));
+        if (this.aim >= 0) { far = true; if (this.aim !== was) buzz(0); }
+      };
+      const end = v => {
+        if (v.pointerId !== id) return;
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((k, i) => removeEventListener(k, i ? end : move));
+        // 剛拖動完，瀏覽器可能會略過緊接的點按，所以稍後補回
+        if (!this.hold) { if (v.type === 'pointerup' && v.pointerType !== 'mouse') setTimeout(() => { if (!this.covered) this.openWheel(); }, 80); return; }
+        const to = this.aim; this.hold = null; this.aim = -1; setTimeout(() => { this.pulled = false; }, 60);
+        if (!this.wheel) return;
+        if (v.type === 'pointerup' && to >= 0) { this.go(to); this.closeWheel(); }
+        else if (far || v.type === 'pointercancel') this.closeWheel();
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    },
+    pick(i) { if (this.moved) return; buzz(1); this.go(i); clearTimeout(this.ct); this.ct = setTimeout(this.closeWheel, 260); },
     wDown(e) { clearTimeout(this.ct); this.start = { x: e.clientX, pos: this.pos }; this.moved = false; },
     wMove(e) {
       if (!this.start) return;
       const dx = (e.clientX - this.start.x) / this.scale;
       if (!this.moved) { if (Math.abs(dx) < 6) return; this.moved = true; this.dragging = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* 不影響操作 */ } }
-      this.pos = this.start.pos - dx / 105;
+      this.pos = this.start.pos - dx / 88;
     },
     wUp() {
       if (!this.start) return;
       this.start = null;
       if (!this.moved) return;
       this.dragging = false; this.pos = Math.round(this.pos); this.show((this.pos % 6 + 6) % 6);
-      setTimeout(() => { this.moved = false; }, 0);
+      setTimeout(() => { this.moved = false; }, 0); this.ct = setTimeout(this.closeWheel, 260);
     },
     wKey(e) { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); this.go((this.slotNow() + d + 6) % 6); this.$nextTick(this.focusSlot); } }
   }

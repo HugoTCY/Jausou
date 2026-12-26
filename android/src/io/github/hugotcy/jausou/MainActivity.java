@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
+import android.view.HapticFeedbackConstants;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -104,6 +105,11 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name);
         try { startActivityForResult(i, SAVE); } catch (ActivityNotFoundException e) { saving = null; saved(false); noFiles(); }
       });
+    }
+
+    /** 系統內置的觸感回饋，不需要震動權限，並跟隨手機的觸感設定 */
+    @JavascriptInterface public void buzz(boolean strong) {
+      runOnUiThread(() -> web.performHapticFeedback(strong ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK));
     }
 
     @JavascriptInterface public void copy(String text) {
