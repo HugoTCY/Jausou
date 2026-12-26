@@ -260,12 +260,14 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
           <div v-if="fixedSum(thisMonth)" style="font-size:14px;margin-top:4px">已扣除{{ W }}所有固定支出 {{ hkd(fixedSum(thisMonth)) }}</div></div><span v-if="all">預算按帳簿計算，切換到目前帳簿查看</span></div>
           <div v-if="db.money" class="row" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><template v-if="whole"><span>{{ W }}收入 {{ hkd(incomeIn(thisMonth)) }}</span><b>淨結餘 {{ hkd(incomeIn(thisMonth) - viewSum(thisMonth)) }}</b></template><span v-else>收入請到全部帳簿查看</span></div>
       </div>
-      <div v-if="dues.length || cardDues.length || owed.get || owed.give || alerts.length || needBackup" class="note">
+      <div v-if="dues.length || cardDues.length || owed.get || owed.give || alerts.length || hints.length || needBackup" class="note">
         <b>待處理</b>
         <div v-if="dues.length" class="row line"><span>{{ dues.length }} 筆固定支出待確認</span><button class="soft" @click="sheet = {kind:'due', w: defaultW('HKD')}">確認</button></div>
         <div v-for="c in cardDues" :key="c.w.id" class="row line"><span class="break">{{ c.w.name }}{{ dateKey(c.due) < dateKey(now) ? '已過還款日' : dateKey(c.due) === dateKey(now) ? '今日還款' : ' ' + dayText(c.due.getTime()) + '還款' }}<br><b class="num" :class="{warn: dateKey(c.due) < dateKey(now)}">{{ money(c.billed, c.w.cur) }}</b></span><button class="soft" @click="payCard(c.w)">還卡數</button></div>
         <div v-if="owed.get || owed.give" class="row line"><span><template v-if="owed.get">待收 <b class="num">{{ money(owed.get, sCur) }}</b></template><template v-if="owed.get && owed.give">，</template><template v-if="owed.give">待付 <b class="num">{{ money(owed.give, sCur) }}</b></template></span><button class="soft" @click="go(2)">前往結算</button></div>
         <div v-for="x in alerts" :key="x.name" class="row line"><span class="break">{{ x.name }}預算已用 {{ x.pct }}%</span><span :class="{warn: x.left < 0}">{{ gapText(x.left) }}</span></div>
+        <div v-for="x in hints.slice(0, 3)" :key="x.key" class="line hint"><span class="break">{{ x.text }}</span><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="soft" @click="takeHint(x)">{{ x.go }}</button><button class="soft" :aria-label="x.no + '：' + x.text" @click="hush(x)">{{ x.no }}</button></div></div>
+        <p v-if="hints.length > 3" class="mute" style="margin:8px 0 0">另有 {{ hints.length - 3 }} 項提示，處理後會顯示。</p>
         <div v-if="needBackup" class="line"><span>{{ db.backupAt ? '已超過 30 日沒有備份' : '尚未備份紀錄' }}</span><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="soft" @click="exportAll">匯出備份</button><button class="soft" @click="db.snooze = now + 7 * 864e5">七日後再提示</button></div></div>
       </div>
       </div><div class="body">
@@ -587,6 +589,7 @@ svg.ic { display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke
         <label for="sd">付款日</label><input id="sd" class="field num" type="number" min="1" max="31" inputmode="numeric" v-model="sheet.day">
         <template v-if="sheet.s"><div class="lab">更改的適用範圍</div><div class="chips"><button type="button" :aria-pressed="!sheet.all" @click="sheet.all = false">由本月起</button><button type="button" :aria-pressed="sheet.all" @click="sheet.all = true">更正所有月份</button></div>
           <template v-if="Object.keys(sheet.s.done).length"><div class="lab">最近確認</div><div v-for="m in Object.keys(sheet.s.done).sort().reverse().slice(0, 6)" :key="m" class="row line"><span>{{ m.replace('-', '年') }}月</span><span class="num">{{ sheet.s.done[m].skip ? '沒有付款' : hkd(sheet.s.done[m].amt) }}</span><button type="button" class="soft" @click="delete sheet.s.done[m]">取消確認</button></div></template></template>
+        <p v-if="sheet.paid" class="mute" style="margin:12px 0 0">本月的付款已經記帳，所以會由下月起計算，不會重複計入。</p>
         <p v-if="sheet.err" class="warn" role="alert">{{ sheet.err }}</p>
         <div class="row" style="margin-top:18px"><button v-if="sheet.s" type="button" class="soft warn" @click="removeSub(sheet.s)">刪除</button><button v-else type="button" class="soft" @click="sheet = null">取消</button><button class="cta">儲存</button></div>
       </form>
@@ -911,6 +914,39 @@ function billIn(s, m) {
   const on = s.spans.some(p => p.from <= m && (!p.to || m < p.to)) && (monthNo(m) - monthNo(t.anchor)) % t.every === 0;
   return on || done ? { s, m, date: dayIn(m, t.day), done, amt: done ? (done.skip ? 0 : done.amt) : t.amt } : null;
 }
+// 找出一本帳簿內可能重複、突然加價，或每月都有而未加入固定支出的項目。skip 是已略過的提示
+function findHints(l, now, skip) {
+  const out = [], seen = new Set(skip), gone = new Set(l.records.filter(r => r.refund).map(r => r.refund)), DAY = 864e5;
+  const add = x => { if (!seen.has(x.key)) out.push(x); };
+  const word = t => t.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 60);
+  const steady = list => { const mid = [...list].sort((a, b) => a - b)[list.length >> 1]; return list.length > 1 && list.every(v => Math.abs(v - mid) <= mid * .05) ? list[list.length - 1] : 0; };
+  const rise = (was, is) => is > was * 1.1 - 1e-9 ? '（貴了 ' + Math.round((is / was - 1) * 100) + '%）' : '';
+  const recs = l.records.filter(r => !r.refund && r.total > 0 && !gone.has(r.id) && r.at <= now + DAY).sort((a, b) => a.at - b.at);
+  const by = f => { const o = new Map(); recs.forEach(r => { const k = f(r); if (k) o.has(k) ? o.get(k).push(r) : o.set(k, [r]); }); return [...o.values()]; };
+  // 同日、同名、同額。小額（例如來回車費）經常重複，不提示
+  by(r => now - r.at < 14 * DAY && r.total * r.rate >= 50 ? JSON.stringify([dateKey(r.at), word(r.note), r.cat, r.cur, r.total, r.type, r.payer]) : '').forEach(g => {
+    const r = g[g.length - 1];
+    if (g.length > 1) add({ key: 'd:' + r.id + g.length, at: r.at, text: '可能重複記帳：' + (r.note || r.cat) + ' ' + money(r.total, r.cur) + '，同一日有 ' + g.length + ' 筆', go: '查看', no: '不是重複', r });
+  });
+  // 以往價錢穩定，最近一次貴了一成以上
+  by(r => word(r.note) ? JSON.stringify([word(r.note), r.cur, r.type]) : '').forEach(g => {
+    const r = g[g.length - 1], was = steady(g.slice(-4, -1).map(x => x.total)), more = was && rise(was, r.total);
+    if (more && now - r.at < 45 * DAY && (r.total - was) * r.rate >= 5) add({ key: 'u:' + r.id, at: r.at, text: r.note + '加價了：' + money(was, r.cur) + ' → ' + money(r.total, r.cur) + more, go: '查看', no: '知道了', r });
+  });
+  const month = monthKey(now);
+  l.subs.forEach(s => {
+    const paid = Object.keys(s.done).sort().filter(m => !s.done[m].skip), m = paid[paid.length - 1], was = steady(paid.slice(-4, -1).map(k => s.done[k].amt)), is = m && s.done[m].amt, more = was && rise(was, is);
+    if (more && m >= shiftMonth(month, -1) && is - was >= 5 && termAt(s, month).amt < is) add({ key: 'f:' + s.id + m, at: s.done[m].at, text: '固定支出「' + s.name + '」加價了：' + money(was, 'HKD') + ' → ' + money(is, 'HKD') + more, go: '更新金額', no: '知道了', s, amt: is });
+  });
+  // 連續三個月、每月一次、日子和金額相近
+  by(r => r.type === 'self' && r.cur === 'HKD' && word(r.note) ? word(r.note) : '').forEach(g => {
+    const r = g[g.length - 1], last = monthKey(r.at), near = g.filter(x => monthKey(x.at) >= shiftMonth(last, -2)), day = new Date(r.at).getDate();
+    if (last < shiftMonth(month, -1) || near.length !== 3 || new Set(near.map(x => monthKey(x.at))).size !== 3) return;
+    if (near.some(x => Math.abs(new Date(x.at).getDate() - day) > 4 || Math.abs(x.total - r.total) > r.total * .15) || l.subs.some(s => word(s.name) === word(r.note).slice(0, 20))) return;
+    add({ key: 's:' + l.id + word(r.note), at: r.at, text: r.note + '似乎每月都要付款，最近一次是 ' + money(r.total, 'HKD'), go: '加入固定支出', no: '不用', r, sub: true, paid: last === month });
+  });
+  return out.sort((a, b) => b.at - a.at);
+}
 const budgetAt = (l, p) => l.budgets.filter(b => b.from <= p).pop() || { from: p, total: 0, cats: {} };
 
 const money = (v, cur) => {
@@ -1172,7 +1208,7 @@ function readBackup(text) {
     return out;
   });
   need(ledgers.length && new Set(ledgers.map(l => l.id)).size === ledgers.length);
-  return { myName: d.myName ? str(d.myName, 12) : '', friends: arr(d.friends || []).map(n => str(n, 12)).filter(Boolean), savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), money: !!d.money, allBooks: !!d.allBooks, wallets, moves, loans, goals, assets, lastW: wid(d.lastW), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
+  return { myName: d.myName ? str(d.myName, 12) : '', friends: arr(d.friends || []).map(n => str(n, 12)).filter(Boolean), hush: arr(d.hush || []).map(k => str(k, 90)), savedAt: num(file.savedAt), startDay: file.version === 1 ? 1 : day(d.startDay), money: !!d.money, allBooks: !!d.allBooks, wallets, moves, loans, goals, assets, lastW: wid(d.lastW), ledgers, active: ledgers.some(l => l.id === d.active) ? d.active : ledgers[0].id };
 }
 
 const copy = x => JSON.parse(JSON.stringify(x));
@@ -1204,7 +1240,7 @@ else Vue.createApp({
   data() {
     const db = load();
     const led = db.ledgers.find(l => l.id === db.active) || db.ledgers[0];
-    db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || [];
+    db.active = led.id; db.myName = db.myName || ''; db.friends = db.friends || []; db.hush = db.hush || [];
     db.ledgers.forEach((l, i) => { if (pick6(l.dye) === undefined) l.dye = i % 6; });
     const known = db.ledgers.find(l => l.me && l.me !== '我');
     return { db, side: 0, hi: { name: known ? known.me : '', pick: {}, err: '' }, tab: 0, back: 0, pos: 0, wheel: false, dragging: false, scale: 1, hold: null, aim: -1, now: Date.now(), month: periodOf(Date.now(), db.startDay), ready: false, filter: '', q: '', view: 0, pickP: '', showAll: false, padShut: padPref(), newName: '', newCat: '', field: 'total', f: blank(led, db), draft: null, sheet: null, toast: null };
@@ -1480,6 +1516,7 @@ else Vue.createApp({
       const caps = budgetAt(this.led, this.thisMonth).cats, used = this.sums[this.thisMonth] || {};
       return Object.keys(caps).map(name => ({ name, pct: Math.floor((used[name] || 0) / caps[name] * 100 + 1e-6), left: caps[name] - (used[name] || 0) })).filter(x => x.pct >= 80).sort((a, b) => b.pct - a.pct);
     },
+    hints() { return findHints(this.led, this.now, this.db.hush); },
     // 已到付款日而未確認的固定支出
     dues() {
       const out = [], today = dateKey(this.now);
@@ -1559,7 +1596,7 @@ else Vue.createApp({
     adopt(db) {
       const mine = this.db.active;
       if (!db.ledgers.length) db.ledgers.push(newLedger('日常', [this.db.myName || '我'], this.db.myName || '我'));
-      db.myName = db.myName || this.db.myName; db.friends = db.friends || [];
+      db.myName = db.myName || this.db.myName; db.friends = db.friends || []; db.hush = db.hush || [];
       const kept = db.ledgers.some(l => l.id === mine);
       db.active = kept ? mine : db.ledgers[0].id;
       this.db = db;
@@ -2146,6 +2183,13 @@ else Vue.createApp({
       const last = s.spans[s.spans.length - 1], m = this.calMonth;
       if (!last.to) last.to = m; else if (last.to === m) last.to = null; else s.spans.push({ from: m, to: null });
     },
+    // ---- 提示 ----
+    takeHint(x) {
+      if (x.sub) { this.editSub(null); Object.assign(this.sheet, { name: x.r.note.trim().slice(0, 20), amt: String(x.r.total), day: new Date(x.r.at).getDate(), paid: x.paid }); }
+      else if (x.s) { this.editSub(x.s); this.sheet.amt = String(x.amt); }
+      else this.sheet = { kind: 'record', r: x.r };
+    },
+    hush(x) { this.db.hush = [...this.db.hush.filter(k => k !== x.key), x.key].slice(-300); this.say('已略過提示', () => { this.db.hush = this.db.hush.filter(k => k !== x.key); }); },
     editSub(s) {
       const t = s ? termAt(s, this.calMonth) : { amt: '', day: new Date(this.now).getDate(), every: 1, anchor: this.calMonth };
       this.sheet = { kind: 'sub', s, name: s ? s.name : '', amt: String(t.amt), day: t.day, every: t.every, mon: Number(t.anchor.slice(5)), all: false, err: '' };
@@ -2156,7 +2200,7 @@ else Vue.createApp({
       if (!(amt > 0)) return x.err = '請輸入有效的金額';
       if (day < 1 || day > 31) return x.err = '付款日須為 1 至 31';
       const term = { from: now, amt, day, every: x.every, anchor: x.every === 1 ? now : now.slice(0, 5) + pad2(x.mon) };
-      if (!x.s) this.led.subs.push({ id: uid(), name: x.name, terms: [term], spans: [{ from: now, to: null }], done: {}, ask: now });
+      if (!x.s) this.led.subs.push({ id: uid(), name: x.name, terms: [term], spans: [{ from: now, to: null }], done: x.paid ? { [now]: { skip: true, at: Date.now() } } : {}, ask: now });
       else {
         const t = termAt(x.s, now), same = t.amt === amt && t.day === day && t.every === x.every && (x.every === 1 || t.anchor.slice(5) === term.anchor.slice(5));
         x.s.name = x.name;

@@ -48,6 +48,7 @@ Income, wallets, credit cards, savings goals and loans are **off by default**. T
 ### Budgets and fixed expenses
 - **Budgets:** a total and a limit for each category, starting on any day of the month, such as your payday. What is left can carry over to the next period.
 - **Fixed expenses:** monthly, quarterly and yearly bills are counted automatically, and you confirm the real amount after each payment day. A price change leaves past months as they were.
+- **Gentle reminders:** Today points out possible duplicate entries, prices that jumped by 10% or more, and payments that come back every month but are not in your fixed expenses. Each one can be dismissed, and all checking happens on your device.
 - **Separate books:** keep daily life, home and each trip apart. View one book or all of them.
 
 ### Money and assets (optional)
